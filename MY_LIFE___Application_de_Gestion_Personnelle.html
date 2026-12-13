@@ -1,0 +1,3088 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <title>MY LIFE — Gestion Personnelle</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-app: #f4f6f9;
+      --bg-surface: #ffffff;
+      --bg-surface-alt: #eef1f6;
+      --text-main: #0f172a;
+      --text-sub: #475569;
+      --text-muted: #94a3b8;
+      --border-color: #e2e8f0;
+      --accent: #2563eb;
+      --accent-soft: rgba(37, 99, 235, 0.12);
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-right: env(safe-area-inset-right, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --safe-left: env(safe-area-inset-left, 0px);
+    }
+
+    [data-theme="dark"] {
+      --bg-app: #0b0e14;
+      --bg-surface: #151a23;
+      --bg-surface-alt: #1e2532;
+      --text-main: #f8fafc;
+      --text-sub: #94a3b8;
+      --text-muted: #64748b;
+      --border-color: #262f3f;
+      --accent: #3b82f6;
+      --accent-soft: rgba(59, 130, 246, 0.18);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      min-height: 100%;
+      margin: 0;
+      padding: 0;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--bg-app);
+      color: var(--text-main);
+      overflow-x: hidden;
+      transition: background-color 0.25s ease, color 0.25s ease;
+    }
+
+    .app-shell {
+      width: 100%;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    @media (min-width: 768px) {
+      .app-shell {
+        flex-direction: row;
+      }
+    }
+
+    .surface-card {
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      border-radius: 18px;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.03);
+    }
+
+    .surface-alt {
+      background-color: var(--bg-surface-alt);
+      border: 1px solid var(--border-color);
+    }
+
+    .input-field {
+      width: 100%;
+      padding: 11px 14px;
+      border-radius: 12px;
+      border: 1px solid var(--border-color);
+      background-color: var(--bg-app);
+      color: var(--text-main);
+      font-size: 15px;
+      outline: none;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .input-field:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-soft);
+    }
+
+    .mobile-header {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background-color: var(--bg-surface);
+      border-bottom: 1px solid var(--border-color);
+      padding: calc(12px + var(--safe-top)) calc(16px + var(--safe-right)) 12px calc(16px + var(--safe-left));
+      backdrop-filter: blur(12px);
+    }
+
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      z-index: 50;
+      background-color: var(--bg-surface);
+      border-top: 1px solid var(--border-color);
+      padding: 6px calc(4px + var(--safe-right)) calc(8px + var(--safe-bottom)) calc(4px + var(--safe-left));
+      display: flex;
+      justify-content: space-around;
+      align-items: center;
+      box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.05);
+    }
+
+    .bottom-nav-btn {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      padding: 6px 2px;
+      border-radius: 12px;
+      color: var(--text-sub);
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .bottom-nav-btn.active {
+      color: var(--accent);
+      background-color: var(--accent-soft);
+    }
+
+    .sheet-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.5);
+      backdrop-filter: blur(3px);
+      z-index: 80;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease;
+    }
+
+    .sheet-backdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .sheet-panel {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 90;
+      background-color: var(--bg-surface);
+      border-top-left-radius: 24px;
+      border-top-right-radius: 24px;
+      padding: 12px calc(18px + var(--safe-right)) calc(24px + var(--safe-bottom)) calc(18px + var(--safe-left));
+      max-height: 85vh;
+      overflow-y: auto;
+      transform: translateY(100%);
+      transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+      box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.15);
+    }
+
+    .sheet-backdrop.open .sheet-panel {
+      transform: translateY(0);
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.55);
+      backdrop-filter: blur(4px);
+      z-index: 100;
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+    }
+
+    @media (min-width: 640px) {
+      .modal-backdrop {
+        align-items: center;
+        padding: 16px;
+      }
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-box {
+      background-color: var(--bg-surface);
+      width: 100%;
+      max-width: 500px;
+      border-top-left-radius: 24px;
+      border-top-right-radius: 24px;
+      padding: 20px calc(20px + var(--safe-right)) calc(24px + var(--safe-bottom)) calc(20px + var(--safe-left));
+      max-height: 90vh;
+      overflow-y: auto;
+      animation: slideUp 0.25s ease;
+    }
+
+    @media (min-width: 640px) {
+      .modal-box {
+        border-radius: 20px;
+        padding: 24px;
+      }
+    }
+
+    .auth-gate {
+      position: fixed;
+      inset: 0;
+      z-index: 110;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: calc(20px + var(--safe-top)) calc(20px + var(--safe-right)) calc(24px + var(--safe-bottom)) calc(20px + var(--safe-left));
+      background:
+        radial-gradient(circle at 15% 15%, rgba(37, 99, 235, 0.16), transparent 45%),
+        radial-gradient(circle at 85% 85%, rgba(99, 102, 241, 0.16), transparent 45%),
+        var(--bg-app);
+      overflow-y: auto;
+      transition: opacity 0.28s ease, transform 0.28s ease;
+    }
+
+    .auth-gate.open {
+      display: flex;
+      opacity: 1;
+    }
+
+    .auth-gate.unlocking {
+      opacity: 0;
+      transform: scale(0.985);
+      pointer-events: none;
+    }
+
+    .auth-card {
+      width: 100%;
+      max-width: 420px;
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      border-radius: 26px;
+      padding: 26px 22px;
+      box-shadow: 0 24px 60px rgba(15, 23, 42, 0.14);
+    }
+
+    [data-theme="dark"] .auth-card {
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+    }
+
+    @keyframes slideUp {
+      from { transform: translateY(24px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    canvas {
+      width: 100% !important;
+      height: 100% !important;
+      display: block;
+    }
+  </style>
+</head>
+<body>
+
+<div class="app-shell">
+  <!-- Desktop Sidebar (visible md+) -->
+  <aside class="hidden md:flex md:w-64 md:flex-col md:fixed md:inset-y-0 border-r" style="background-color:var(--bg-surface);border-color:var(--border-color);">
+    <div class="p-5 flex items-center gap-3 border-b" style="border-color:var(--border-color);">
+      <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-blue-600 to-indigo-600 flex items-center justify-center text-white font-extrabold text-lg shadow-md">M</div>
+      <div>
+        <h1 class="font-extrabold text-base tracking-tight">MY LIFE</h1>
+        <p class="text-xs" style="color:var(--text-muted);">Gestion Personnelle</p>
+      </div>
+    </div>
+    <nav id="desktopNav" class="flex-1 overflow-y-auto p-3 space-y-1"></nav>
+    <div class="p-4 border-t flex items-center justify-between gap-2" style="border-color:var(--border-color);">
+      <div class="flex items-center gap-2.5 overflow-hidden">
+        <div id="desktopAvatar" class="w-9 h-9 rounded-full bg-blue-600 text-white flex items-center justify-center font-bold text-sm shrink-0">U</div>
+        <div class="truncate">
+          <div id="desktopUserName" class="text-sm font-semibold truncate">Utilisateur</div>
+          <div id="desktopClock" class="text-xs" style="color:var(--text-muted);">--:--</div>
+        </div>
+      </div>
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button type="button" onclick="lockSession()" class="p-2.5 rounded-xl surface-alt text-xs font-bold cursor-pointer" title="Verrouiller la session" aria-label="Verrouiller la session">🔒</button>
+        <button type="button" onclick="toggleTheme()" class="p-2.5 rounded-xl surface-alt cursor-pointer" aria-label="Changer le thème">🌓</button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Main Workspace -->
+  <div class="flex-1 md:pl-64 flex flex-col min-h-screen w-full">
+    <header class="mobile-header flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="md:hidden w-9 h-9 rounded-xl bg-gradient-to-tr from-blue-600 to-indigo-600 flex items-center justify-center text-white font-extrabold text-base shrink-0 shadow">M</div>
+        <div class="min-w-0">
+          <h2 id="headerTitle" class="text-lg font-extrabold tracking-tight truncate">Tableau de bord</h2>
+          <p id="headerSub" class="text-xs truncate" style="color:var(--text-sub);">Vue d'ensemble</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-2 shrink-0">
+        <div id="headerActions" class="flex items-center gap-2"></div>
+        <button type="button" onclick="lockSession()" class="p-2.5 rounded-xl surface-alt text-xs font-bold cursor-pointer" title="Verrouiller" aria-label="Verrouiller la session">🔒</button>
+        <button type="button" onclick="toggleTheme()" class="md:hidden p-2.5 rounded-xl surface-alt text-sm cursor-pointer" aria-label="Changer le thème">🌓</button>
+      </div>
+    </header>
+
+    <main id="appView" class="flex-1 p-4 pb-28 md:p-6 md:pb-12 max-w-5xl w-full mx-auto"></main>
+  </div>
+</div>
+
+<!-- Login & Password Screen (#authGate) -->
+<section id="authGate" class="auth-gate" aria-label="Connexion à MY LIFE">
+  <div class="auth-card">
+    <div class="flex items-center justify-between gap-3 mb-6">
+      <div class="flex items-center gap-3">
+        <div class="w-12 h-12 rounded-2xl bg-gradient-to-tr from-blue-600 via-indigo-600 to-violet-600 flex items-center justify-center text-white font-extrabold text-xl shadow-md">M</div>
+        <div>
+          <h1 class="font-extrabold text-xl tracking-tight leading-none">MY LIFE</h1>
+          <p id="authSubtitle" class="text-xs mt-1" style="color:var(--text-sub);">Espace personnel protégé • Hors ligne</p>
+        </div>
+      </div>
+      <button type="button" onclick="toggleTheme()" class="p-2.5 rounded-xl surface-alt text-sm cursor-pointer" aria-label="Changer le thème">🌓</button>
+    </div>
+
+    <form id="authLoginForm" onsubmit="handleAuthSubmit(event)" class="space-y-4">
+      <div id="authFirstTimeBanner" class="hidden p-3 rounded-2xl text-xs leading-relaxed bg-blue-600/10 text-blue-600 font-medium">
+        Bienvenue sur <strong>MY LIFE</strong>. Créez votre identifiant (email ou nom d'utilisateur) et votre mot de passe pour protéger votre accès local.
+      </div>
+
+      <div>
+        <label for="authLoginInput" class="block text-xs font-bold mb-1.5" style="color:var(--text-sub);">Identifiant (Email ou Nom d'utilisateur)</label>
+        <input
+          type="text"
+          id="authLoginInput"
+          autocomplete="username"
+          autocapitalize="none"
+          spellcheck="false"
+          class="input-field"
+          placeholder="Entrez votre identifiant"
+          required
+        />
+      </div>
+
+      <div>
+        <label for="authPasswordInput" class="block text-xs font-bold mb-1.5" style="color:var(--text-sub);">Mot de passe</label>
+        <div class="relative">
+          <input
+            type="password"
+            id="authPasswordInput"
+            autocomplete="current-password"
+            class="input-field pr-12"
+            placeholder="Entrez votre mot de passe"
+            required
+          />
+          <button
+            type="button"
+            id="toggleAuthPwdBtn"
+            onclick="togglePasswordVisibility('authPasswordInput', 'toggleAuthPwdBtn')"
+            class="absolute right-2.5 top-1/2 -translate-y-1/2 px-2 py-1 rounded-lg text-xs font-bold cursor-pointer"
+            style="color:var(--text-sub);"
+            aria-label="Afficher ou masquer le mot de passe"
+          >
+            👁
+          </button>
+        </div>
+      </div>
+
+      <div id="authConfirmWrap" class="hidden">
+        <label for="authPasswordConfirmInput" class="block text-xs font-bold mb-1.5" style="color:var(--text-sub);">Confirmer le mot de passe</label>
+        <input
+          type="password"
+          id="authPasswordConfirmInput"
+          autocomplete="new-password"
+          class="input-field"
+          placeholder="Confirmez le mot de passe (6 caractères min.)"
+        />
+      </div>
+
+      <div id="authErrorBox" class="hidden p-3 rounded-xl text-xs font-semibold bg-red-500/15 text-red-500" role="alert"></div>
+
+      <button type="submit" id="authSubmitBtn" class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-blue-600 to-indigo-600 text-white font-extrabold text-sm shadow-md active:scale-[0.99] transition cursor-pointer">
+        Ouvrir MY LIFE
+      </button>
+    </form>
+
+    <div id="authRecoveryFooter" class="mt-5 pt-4 border-t flex items-center justify-between gap-2 text-xs" style="border-color:var(--border-color);color:var(--text-sub);">
+      <span>Empreinte locale SHA-256</span>
+      <button type="button" onclick="openCredentialRecoveryModal()" class="font-bold text-blue-600 cursor-pointer">
+        Réinitialiser l'accès
+      </button>
+    </div>
+  </div>
+</section>
+
+<!-- Ergonomic Mobile Bottom Bar -->
+<nav class="bottom-nav md:hidden" aria-label="Navigation principale">
+  <button type="button" class="bottom-nav-btn active" data-nav="dashboard" onclick="navigate('dashboard')">
+    <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/></svg>
+    <span>Accueil</span>
+  </button>
+  <button type="button" class="bottom-nav-btn" data-nav="tasks" onclick="navigate('tasks')">
+    <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+    <span>Tâches</span>
+  </button>
+  <button type="button" class="bottom-nav-btn" data-nav="finance" onclick="navigate('finance')">
+    <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+    <span>Finances</span>
+  </button>
+  <button type="button" class="bottom-nav-btn" data-nav="habits" onclick="navigate('habits')">
+    <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+    <span>Habitudes</span>
+  </button>
+  <button type="button" class="bottom-nav-btn" data-nav="more" onclick="openMoreDrawer()">
+    <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/><circle cx="5" cy="12" r="1.5"/></svg>
+    <span>Plus</span>
+  </button>
+</nav>
+
+<!-- Mobile Drawer "Plus" -->
+<div id="moreDrawer" class="sheet-backdrop" onclick="if(event.target===this) closeMoreDrawer()">
+  <div class="sheet-panel">
+    <div class="w-10 h-1.5 rounded-full mx-auto mb-4" style="background-color:var(--border-color);"></div>
+    <div class="flex items-center justify-between mb-4">
+      <div>
+        <h3 class="font-extrabold text-base">Tous les modules MY LIFE</h3>
+        <p class="text-xs" style="color:var(--text-sub);">Accès rapide à vos 12 espaces personnels</p>
+      </div>
+      <button type="button" onclick="closeMoreDrawer()" class="px-3 py-1.5 rounded-xl surface-alt text-xs font-semibold cursor-pointer">Fermer</button>
+    </div>
+    <div id="drawerModulesGrid" class="grid grid-cols-3 gap-2.5"></div>
+  </div>
+</div>
+
+<!-- Universal Action Modal / Bottom Sheet -->
+<div id="modalBackdrop" class="modal-backdrop" onclick="if(event.target===this) closeModal()">
+  <div class="modal-box">
+    <div class="w-10 h-1.5 rounded-full mx-auto mb-3 sm:hidden" style="background-color:var(--border-color);"></div>
+    <div class="flex items-center justify-between mb-4">
+      <h3 id="modalTitle" class="font-extrabold text-lg">Action</h3>
+      <button type="button" onclick="closeModal()" class="w-8 h-8 rounded-full surface-alt flex items-center justify-center text-sm font-bold cursor-pointer">✕</button>
+    </div>
+    <div id="modalContent"></div>
+  </div>
+</div>
+
+<!-- Confirmation Dialog -->
+<div id="confirmBackdrop" class="modal-backdrop" style="z-index:120;">
+  <div class="modal-box max-w-sm">
+    <h3 id="confirmTitle" class="font-extrabold text-base mb-2">Confirmation</h3>
+    <p id="confirmMessage" class="text-sm mb-5" style="color:var(--text-sub);"></p>
+    <div class="flex gap-2.5">
+      <button type="button" onclick="closeConfirm(false)" class="flex-1 py-2.5 rounded-xl surface-alt font-semibold text-sm cursor-pointer">Annuler</button>
+      <button type="button" onclick="closeConfirm(true)" class="flex-1 py-2.5 rounded-xl bg-red-600 text-white font-semibold text-sm cursor-pointer">Confirmer</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast Notification -->
+<div id="toastBox" class="fixed top-16 left-1/2 -translate-x-1/2 z-[150] flex flex-col gap-2 pointer-events-none w-[90%] max-w-sm"></div>
+
+<script>
+const STORAGE_KEY = 'MY_LIFE_MOBILE_V2';
+const AUTH_STORAGE_KEY = 'MY_LIFE_AUTH_V1';
+const SESSION_UNLOCK_KEY = 'MY_LIFE_SESSION_UNLOCKED';
+
+const QUOTES = [
+  "La discipline quotidienne transforme les ambitions en résultats concrets.",
+  "Chaque petite action répétée chaque jour bâtit votre réussite future.",
+  "Ce qui se mesure s'améliore : pilotez votre temps et vos finances.",
+  "La constance bat l'intensité sur le long terme.",
+  "Organisez votre journée dès le matin pour garder une longueur d'avance.",
+  "Votre avenir se construit par vos habitudes d'aujourd'hui."
+];
+
+const MODULES = [
+  { id: 'dashboard', label: 'Tableau de bord', short: 'Accueil', emoji: '🏠', sub: 'Synthèse et indicateurs clés' },
+  { id: 'agenda', label: 'Gestion du temps', short: 'Agenda', emoji: '📅', sub: 'Agenda, horaires et rappels' },
+  { id: 'tasks', label: 'Gestion des tâches', short: 'Tâches', emoji: '✅', sub: 'Priorités, échéances et suivi' },
+  { id: 'finance', label: 'Finances (FCFA)', short: 'Finances', emoji: '💰', sub: 'Revenus, dépenses, budgets & dettes' },
+  { id: 'goals', label: 'Objectifs personnels', short: 'Objectifs', emoji: '🎯', sub: 'Court, moyen et long terme' },
+  { id: 'habits', label: 'Suivi des habitudes', short: 'Habitudes', emoji: '🔥', sub: 'Routines et séries consécutives' },
+  { id: 'health', label: 'Santé & Bien-être', short: 'Santé', emoji: '❤️', sub: 'Sommeil, sport, soins et repos' },
+  { id: 'learning', label: 'Apprentissage', short: 'Savoir', emoji: '📚', sub: 'Formations, lectures et notes' },
+  { id: 'journal', label: 'Journal personnel', short: 'Journal', emoji: '✍️', sub: 'Pensées et humeur du jour' },
+  { id: 'social', label: 'Relations & Social', short: 'Social', emoji: '🤝', sub: 'Anniversaires, famille et sorties' },
+  { id: 'stats', label: 'Rapports & Stats', short: 'Rapports', emoji: '📊', sub: 'Bilans quotidien, hebdo et mensuel' },
+  { id: 'settings', label: 'Paramètres', short: 'Réglages', emoji: '⚙️', sub: 'Profil, sauvegarde JSON et thème' }
+];
+
+const toLocalISO = (dateObj = new Date()) => {
+  const y = dateObj.getFullYear();
+  const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+  const d = String(dateObj.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+};
+const todayStr = () => toLocalISO(new Date());
+const monthStr = () => todayStr().slice(0, 7);
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+
+function parseAmount(raw) {
+  if (typeof raw === 'number') return isFinite(raw) ? Math.round(raw * 100) / 100 : 0;
+  if (!raw) return 0;
+  const cleaned = String(raw)
+    .replace(/\s+/g, '')
+    .replace(/\u00A0/g, '')
+    .replace(/,/g, '.')
+    .replace(/[^0-9.-]/g, '');
+  const num = parseFloat(cleaned);
+  return isFinite(num) ? Math.round(num * 100) / 100 : 0;
+}
+
+function normalizeDateStr(ds) {
+  if (!ds) return todayStr();
+  const str = String(ds).trim();
+  if (/^\d{4}-\d{2}-\d{2}$/.test(str)) return str;
+  if (/^\d{2}\/\d{2}\/\d{4}$/.test(str)) {
+    const [d, m, y] = str.split('/');
+    return `${y}-${m}-${d}`;
+  }
+  const parsed = new Date(str);
+  return isNaN(parsed.getTime()) ? todayStr() : toLocalISO(parsed);
+}
+
+function createInitialState() {
+  const t = todayStr();
+  return {
+    profile: {
+      name: 'Utilisateur',
+      currency: 'FCFA',
+      theme: 'light'
+    },
+    events: [
+      { id: uid(), title: 'Revue des priorités du jour', date: t, time: '08:30', category: 'Travail', reminder: true, notes: 'Planification matinale' },
+      { id: uid(), title: 'Séance de course à pied', date: t, time: '18:00', category: 'Santé', reminder: true, notes: '40 minutes cardio' }
+    ],
+    tasks: [
+      { id: uid(), title: 'Finaliser le budget mensuel en FCFA', dueDate: t, priority: 'urgente', category: 'Finance', status: 'en_cours' },
+      { id: uid(), title: 'Lire 20 pages de développement personnel', dueDate: t, priority: 'moyenne', category: 'Personnel', status: 'a_faire' },
+      { id: uid(), title: 'Préparer le dossier client', dueDate: t, priority: 'faible', category: 'Travail', status: 'termine' }
+    ],
+    taskCategories: ['Travail', 'Personnel', 'Finance', 'Santé', 'Études'],
+    finances: {
+      monthlySalary: 400000,
+      baseSavings: 240000,
+      currentSavings: 300000,
+      budgets: {
+        Alimentation: 90000,
+        Transport: 45000,
+        Logement: 120000,
+        Loisirs: 35000,
+        Santé: 25000,
+        Autres: 25000
+      },
+      transactions: [
+        { id: uid(), type: 'revenu', title: 'Salaire mensuel', amount: 400000, category: 'Salaire', date: t, isSalarySync: true },
+        { id: uid(), type: 'depense', title: 'Courses alimentation', amount: 28000, category: 'Alimentation', date: t },
+        { id: uid(), type: 'depense', title: 'Transport & Déplacements', amount: 15000, category: 'Transport', date: t },
+        { id: uid(), type: 'epargne', title: 'Épargne mensuelle', amount: 60000, category: 'Épargne', date: t }
+      ],
+      debts: [
+        { id: uid(), person: 'Financement Équipement', total: 150000, paid: 50000, dueDate: '2027-03-31' }
+      ]
+    },
+    goals: [
+      {
+        id: uid(),
+        title: 'Épargner 1 000 000 FCFA de réserve',
+        horizon: 'moyen',
+        deadline: '2027-06-30',
+        steps: [
+          { text: 'Ouvrir un sous-compte épargne', done: true },
+          { text: 'Automatiser 75 000 FCFA / mois', done: false },
+          { text: 'Atteindre le palier des 500 000 FCFA', done: false }
+        ]
+      },
+      {
+        id: uid(),
+        title: 'Maîtriser le développement Full Stack',
+        horizon: 'court',
+        deadline: '2027-02-28',
+        steps: [
+          { text: 'Terminer les modules JavaScript', done: true },
+          { text: 'Déployer une application mobile complète', done: true }
+        ]
+      }
+    ],
+    habits: [
+      { id: uid(), name: 'Lecture quotidienne', category: 'Esprit', logs: { [t]: true } },
+      { id: uid(), name: 'Sport et activité physique', category: 'Santé', logs: {} },
+      { id: uid(), name: 'Apprentissage quotidien', category: 'Croissance', logs: { [t]: true } },
+      { id: uid(), name: 'Réveil à l’heure', category: 'Discipline', logs: { [t]: true } },
+      { id: uid(), name: 'Hydratation (2L d’eau)', category: 'Santé', logs: {} },
+      { id: uid(), name: 'Organisation de la journée', category: 'Productivité', logs: { [t]: true } },
+      { id: uid(), name: 'Temps consacré aux loisirs', category: 'Équilibre', logs: {} }
+    ],
+    health: {
+      sleepLogs: [{ id: uid(), date: t, hours: 7.5, quality: 'Bonne' }],
+      workouts: [{ id: uid(), date: t, activity: 'Course à pied', duration: 40, calories: 340 }],
+      medical: [{ id: uid(), title: 'Bilan de santé général', date: '2027-01-20', doctor: 'Dr. Ndiaye', notes: 'Contrôle annuel' }],
+      restNotes: [{ id: uid(), date: t, title: 'Pause sans écran (45 min)', category: 'Repos mental' }]
+    },
+    learning: {
+      courses: [{ id: uid(), title: 'Architecture Web & Mobile PWA', platform: 'Auto-formation', progress: 70, targetDate: '2027-01-30' }],
+      books: [
+        { id: uid(), title: 'Atomic Habits', author: 'James Clear', status: 'en_cours' },
+        { id: uid(), title: 'Deep Work', author: 'Cal Newport', status: 'a_lire' }
+      ],
+      notes: [
+        { id: uid(), title: 'Règle des 2 minutes', date: t, content: 'Si une action prend moins de 2 minutes, l’exécuter immédiatement pour garder l’esprit libre.' }
+      ]
+    },
+    journal: [
+      { id: uid(), date: t, mood: '😄 Excellent', title: 'Journée productive et structurée', content: 'Bonne avancée sur mes objectifs personnels, suivi financier à jour et énergie au top.' }
+    ],
+    social: [
+      { id: uid(), name: 'Anniversaire Maman', type: 'Anniversaire', date: '2027-03-14', notes: 'Organiser un dîner en famille' },
+      { id: uid(), name: 'Appel parents & proches', type: 'Appel / Visite', date: t, notes: 'Prendre des nouvelles ce soir' }
+    ]
+  };
+}
+
+let state = loadState();
+let authState = loadAuthState();
+let isAuthenticated = false;
+let currentView = 'dashboard';
+let agendaDate = new Date();
+let agendaViewMode = 'month';
+let taskStatusFilter = 'all';
+let financeSubTab = 'overview';
+let selectedFinanceMonth = monthStr();
+let confirmCallback = null;
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) {
+      const init = createInitialState();
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(init));
+      return init;
+    }
+    const parsed = JSON.parse(raw);
+    if (parsed && parsed.finances) {
+      if (typeof parsed.finances.baseSavings !== 'number') {
+        const loggedSavings = (parsed.finances.transactions || [])
+          .filter(tx => tx.type === 'epargne')
+          .reduce((s, x) => s + parseAmount(x.amount), 0);
+        parsed.finances.baseSavings = Math.max(0, parseAmount(parsed.finances.currentSavings) - loggedSavings);
+      }
+      parsed.finances.transactions = (parsed.finances.transactions || []).map(tx => ({
+        ...tx,
+        amount: parseAmount(tx.amount),
+        date: normalizeDateStr(tx.date)
+      }));
+    }
+    return parsed;
+  } catch (err) {
+    return createInitialState();
+  }
+}
+
+function saveState() {
+  try {
+    if (state && state.finances) {
+      const totalLoggedSavings = (state.finances.transactions || [])
+        .filter(tx => tx.type === 'epargne')
+        .reduce((s, x) => s + parseAmount(x.amount), 0);
+      state.finances.currentSavings = parseAmount(state.finances.baseSavings) + totalLoggedSavings;
+
+      if (Array.isArray(state.finances.debts)) {
+        state.finances.debts = state.finances.debts.map(d => {
+          const total = parseAmount(d.total);
+          const hasLinkedRepayments = (state.finances.transactions || []).some(
+            tx => tx.type === 'depense' && tx.debtId === d.id
+          );
+          if (hasLinkedRepayments) {
+            const linkedPaid = (state.finances.transactions || [])
+              .filter(tx => tx.type === 'depense' && tx.debtId === d.id)
+              .reduce((s, x) => s + parseAmount(x.amount), 0);
+            return { ...d, total, paid: Math.min(total, linkedPaid) };
+          }
+          return { ...d, total, paid: Math.min(total, parseAmount(d.paid)) };
+        });
+      }
+    }
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    syncUserUI();
+  } catch (err) {
+    showToast('Erreur de sauvegarde locale');
+  }
+}
+
+function loadAuthState() {
+  try {
+    const raw = localStorage.getItem(AUTH_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (parsed && typeof parsed.login === 'string' && typeof parsed.passwordHash === 'string') {
+      return parsed;
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+function saveAuthState(nextAuth) {
+  authState = nextAuth;
+  localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(nextAuth));
+}
+
+async function hashPasswordSHA256(plainText, salt = '') {
+  const payload = `${salt}::${plainText}`;
+  try {
+    if (window.crypto && window.crypto.subtle && window.TextEncoder) {
+      const data = new TextEncoder().encode(payload);
+      const digest = await window.crypto.subtle.digest('SHA-256', data);
+      return Array.from(new Uint8Array(digest)).map(b => b.toString(16).padStart(2, '0')).join('');
+    }
+  } catch {
+    // Fallback below if crypto.subtle is unavailable
+  }
+  let h1 = 0xdeadbeef;
+  let h2 = 0x41c6ce57;
+  for (let i = 0; i < payload.length; i++) {
+    const ch = payload.charCodeAt(i);
+    h1 = Math.imul(h1 ^ ch, 2654435761);
+    h2 = Math.imul(h2 ^ ch, 1597334677);
+  }
+  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+  h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+  return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(16);
+}
+
+function togglePasswordVisibility(inputId, btnId) {
+  const inp = document.getElementById(inputId);
+  const btn = document.getElementById(btnId);
+  if (!inp) return;
+  const isPwd = inp.type === 'password';
+  inp.type = isPwd ? 'text' : 'password';
+  if (btn) btn.textContent = isPwd ? '🙈' : '👁';
+}
+
+function showAuthError(msg) {
+  const box = document.getElementById('authErrorBox');
+  if (!box) return;
+  box.textContent = msg;
+  box.classList.remove('hidden');
+}
+
+function clearAuthError() {
+  const box = document.getElementById('authErrorBox');
+  if (box) {
+    box.textContent = '';
+    box.classList.add('hidden');
+  }
+}
+
+function showAuthGate(forceResetInputs = true) {
+  isAuthenticated = false;
+  sessionStorage.removeItem(SESSION_UNLOCK_KEY);
+  const gate = document.getElementById('authGate');
+  const loginInp = document.getElementById('authLoginInput');
+  const pwdInp = document.getElementById('authPasswordInput');
+  const confirmInp = document.getElementById('authPasswordConfirmInput');
+  const confirmWrap = document.getElementById('authConfirmWrap');
+  const banner = document.getElementById('authFirstTimeBanner');
+  const submitBtn = document.getElementById('authSubmitBtn');
+  const subtitle = document.getElementById('authSubtitle');
+
+  if (forceResetInputs) {
+    if (loginInp) loginInp.value = '';
+    if (pwdInp) {
+      pwdInp.value = '';
+      pwdInp.type = 'password';
+    }
+    if (confirmInp) {
+      confirmInp.value = '';
+      confirmInp.type = 'password';
+    }
+    const eyeBtn = document.getElementById('toggleAuthPwdBtn');
+    if (eyeBtn) eyeBtn.textContent = '👁';
+  }
+
+  clearAuthError();
+
+  if (!authState) {
+    banner?.classList.remove('hidden');
+    confirmWrap?.classList.remove('hidden');
+    if (confirmInp) confirmInp.required = true;
+    if (submitBtn) submitBtn.textContent = 'Créer mon accès & ouvrir MY LIFE';
+    if (subtitle) subtitle.textContent = 'Configuration initiale de votre espace';
+  } else {
+    banner?.classList.add('hidden');
+    confirmWrap?.classList.add('hidden');
+    if (confirmInp) confirmInp.required = false;
+    if (submitBtn) submitBtn.textContent = 'Ouvrir MY LIFE';
+    if (subtitle) subtitle.textContent = 'Connexion requise • Espace personnel';
+  }
+
+  gate.classList.remove('unlocking');
+  gate.classList.add('open');
+  setTimeout(() => loginInp?.focus(), 60);
+}
+
+function unlockApplication() {
+  isAuthenticated = true;
+  sessionStorage.setItem(SESSION_UNLOCK_KEY, '1');
+  const gate = document.getElementById('authGate');
+  gate.classList.add('unlocking');
+  setTimeout(() => {
+    gate.classList.remove('open');
+    gate.classList.remove('unlocking');
+  }, 240);
+  buildNavigation();
+  syncUserUI();
+  navigate(currentView || 'dashboard');
+}
+
+async function handleAuthSubmit(e) {
+  e.preventDefault();
+  clearAuthError();
+
+  const loginVal = (document.getElementById('authLoginInput')?.value || '').trim().toLowerCase();
+  const pwdVal = document.getElementById('authPasswordInput')?.value || '';
+
+  if (!loginVal) {
+    showAuthError('Veuillez saisir votre identifiant.');
+    return;
+  }
+  if (!pwdVal) {
+    showAuthError('Veuillez saisir votre mot de passe.');
+    return;
+  }
+
+  if (!authState) {
+    const confirmVal = document.getElementById('authPasswordConfirmInput')?.value || '';
+    if (pwdVal.length < 6) {
+      showAuthError('Le mot de passe doit contenir au moins 6 caractères.');
+      return;
+    }
+    if (pwdVal !== confirmVal) {
+      showAuthError('La confirmation du mot de passe ne correspond pas.');
+      return;
+    }
+    const salt = uid();
+    const passwordHash = await hashPasswordSHA256(pwdVal, salt);
+    saveAuthState({
+      login: loginVal,
+      salt,
+      passwordHash,
+      updatedAt: todayStr()
+    });
+    showToast('Identifiants enregistrés en local');
+    unlockApplication();
+    return;
+  }
+
+  const computedHash = await hashPasswordSHA256(pwdVal, authState.salt || '');
+  const loginMatches = loginVal === String(authState.login || '').trim().toLowerCase();
+  const pwdMatches = computedHash === authState.passwordHash;
+
+  if (!loginMatches || !pwdMatches) {
+    showAuthError('Identifiant ou mot de passe incorrect.');
+    return;
+  }
+
+  unlockApplication();
+}
+
+function lockSession() {
+  showAuthGate(true);
+  showToast('Session verrouillée');
+}
+
+function openCredentialRecoveryModal() {
+  openModal('Réinitialiser les identifiants d’accès', `
+    <div class="space-y-3">
+      <p class="text-xs leading-relaxed" style="color:var(--text-sub);">
+        Définissez un nouvel identifiant et un nouveau mot de passe local (6 caractères minimum). Vos données MY LIFE sont conservées.
+      </p>
+      <form onsubmit="saveNewCredentials(event, false)" class="space-y-3">
+        <div>
+          <label class="block text-xs font-bold mb-1">Nouvel identifiant *</label>
+          <input type="text" id="recLogin" class="input-field" required placeholder="Entrez un identifiant" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold mb-1">Nouveau mot de passe *</label>
+          <input type="password" id="recPwd" class="input-field" required placeholder="6 caractères minimum" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold mb-1">Confirmer le mot de passe *</label>
+          <input type="password" id="recPwdConf" class="input-field" required placeholder="Répétez le mot de passe" />
+        </div>
+        <button type="submit" class="w-full py-3 rounded-xl bg-blue-600 text-white font-bold text-sm cursor-pointer">
+          Enregistrer les nouveaux accès
+        </button>
+      </form>
+    </div>
+  `);
+}
+
+function openChangeCredentialsModal() {
+  openModal('Modifier identifiant & mot de passe', `
+    <form onsubmit="saveNewCredentials(event, true)" class="space-y-3">
+      <div>
+        <label class="block text-xs font-bold mb-1">Identifiant actuel *</label>
+        <input type="text" id="chgCurrentLogin" class="input-field" required placeholder="Identifiant actuel" />
+      </div>
+      <div>
+        <label class="block text-xs font-bold mb-1">Mot de passe actuel *</label>
+        <input type="password" id="chgCurrentPwd" class="input-field" required placeholder="Mot de passe actuel" />
+      </div>
+      <div class="pt-1 border-t" style="border-color:var(--border-color);">
+        <label class="block text-xs font-bold mb-1">Nouvel identifiant *</label>
+        <input type="text" id="chgNewLogin" class="input-field" required placeholder="Nouvel identifiant" />
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="block text-xs font-bold mb-1">Nouveau mot de passe *</label>
+          <input type="password" id="chgNewPwd" class="input-field" required placeholder="6 car. min." />
+        </div>
+        <div>
+          <label class="block text-xs font-bold mb-1">Confirmation *</label>
+          <input type="password" id="chgNewPwdConf" class="input-field" required placeholder="Répéter" />
+        </div>
+      </div>
+      <button type="submit" class="w-full py-3 rounded-xl bg-blue-600 text-white font-bold text-sm cursor-pointer">
+        Mettre à jour les accès
+      </button>
+    </form>
+  `);
+}
+
+async function saveNewCredentials(e, requireCurrent) {
+  e.preventDefault();
+
+  if (requireCurrent && authState) {
+    const curLogin = (document.getElementById('chgCurrentLogin')?.value || '').trim().toLowerCase();
+    const curPwd = document.getElementById('chgCurrentPwd')?.value || '';
+    const curHash = await hashPasswordSHA256(curPwd, authState.salt || '');
+    if (curLogin !== String(authState.login || '').trim().toLowerCase() || curHash !== authState.passwordHash) {
+      showToast('Identifiant ou mot de passe actuel incorrect');
+      return;
+    }
+  }
+
+  const nextLogin = (
+    requireCurrent
+      ? document.getElementById('chgNewLogin')?.value
+      : document.getElementById('recLogin')?.value
+  )?.trim().toLowerCase();
+  const nextPwd = requireCurrent
+    ? document.getElementById('chgNewPwd')?.value || ''
+    : document.getElementById('recPwd')?.value || '';
+  const nextConf = requireCurrent
+    ? document.getElementById('chgNewPwdConf')?.value || ''
+    : document.getElementById('recPwdConf')?.value || '';
+
+  if (!nextLogin) {
+    showToast('Veuillez saisir un identifiant valide');
+    return;
+  }
+  if (nextPwd.length < 6) {
+    showToast('Le mot de passe doit contenir au moins 6 caractères');
+    return;
+  }
+  if (nextPwd !== nextConf) {
+    showToast('Les deux mots de passe ne correspondent pas');
+    return;
+  }
+
+  const salt = uid();
+  const passwordHash = await hashPasswordSHA256(nextPwd, salt);
+  saveAuthState({
+    login: nextLogin,
+    salt,
+    passwordHash,
+    updatedAt: todayStr()
+  });
+
+  closeModal();
+  showToast('Identifiants mis à jour');
+  if (!isAuthenticated) {
+    showAuthGate(true);
+  } else {
+    renderView();
+  }
+}
+
+function fmtMoney(val) {
+  const num = parseAmount(val);
+  return `${num.toLocaleString('fr-FR')} ${state.profile.currency || 'FCFA'}`;
+}
+
+function fmtDateFr(ds) {
+  if (!ds) return '';
+  const norm = normalizeDateStr(ds);
+  const p = norm.split('-');
+  return p.length === 3 ? `${p[2]}/${p[1]}/${p[0]}` : ds;
+}
+
+function fmtMonthFr(ym) {
+  if (!ym || ym.length < 7) return ym;
+  const [y, m] = ym.split('-');
+  const d = new Date(Number(y), Number(m) - 1, 1);
+  return d.toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' });
+}
+
+function showToast(msg) {
+  const box = document.getElementById('toastBox');
+  const el = document.createElement('div');
+  el.className = 'px-4 py-3 rounded-2xl text-xs font-semibold text-white bg-slate-900/95 shadow-lg text-center backdrop-blur';
+  el.textContent = msg;
+  box.appendChild(el);
+  setTimeout(() => el.remove(), 2600);
+}
+
+function customConfirm(title, message, onConfirm) {
+  document.getElementById('confirmTitle').textContent = title;
+  document.getElementById('confirmMessage').textContent = message;
+  confirmCallback = onConfirm;
+  document.getElementById('confirmBackdrop').classList.add('open');
+}
+
+function closeConfirm(result) {
+  document.getElementById('confirmBackdrop').classList.remove('open');
+  if (result && typeof confirmCallback === 'function') {
+    confirmCallback();
+  }
+  confirmCallback = null;
+}
+
+function init() {
+  applyTheme(state.profile.theme || 'light');
+  buildNavigation();
+  syncUserUI();
+  startLiveClock();
+
+  if (sessionStorage.getItem(SESSION_UNLOCK_KEY) === '1' && authState) {
+    isAuthenticated = true;
+    navigate('dashboard');
+  } else {
+    showAuthGate(true);
+  }
+}
+
+function applyTheme(theme) {
+  state.profile.theme = theme;
+  document.documentElement.setAttribute('data-theme', theme);
+  saveState();
+}
+
+function toggleTheme() {
+  applyTheme(state.profile.theme === 'light' ? 'dark' : 'light');
+  if (isAuthenticated) renderView();
+}
+
+function syncUserUI() {
+  const name = state.profile.name || 'Utilisateur';
+  const dName = document.getElementById('desktopUserName');
+  const dAv = document.getElementById('desktopAvatar');
+  if (dName) dName.textContent = name;
+  if (dAv) dAv.textContent = name.charAt(0).toUpperCase();
+}
+
+function startLiveClock() {
+  const update = () => {
+    const now = new Date();
+    const hm = now.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+    const dClock = document.getElementById('desktopClock');
+    if (dClock) dClock.textContent = hm;
+    const liveDash = document.getElementById('liveDashDateTime');
+    if (liveDash) {
+      liveDash.textContent = now.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }) + ' • ' + now.toLocaleTimeString('fr-FR');
+    }
+  };
+  update();
+  setInterval(update, 1000);
+}
+
+function buildNavigation() {
+  const desktopNav = document.getElementById('desktopNav');
+  desktopNav.innerHTML = MODULES.map(m => `
+    <button type="button" data-dnav="${m.id}" onclick="navigate('${m.id}')" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition text-left cursor-pointer" style="color:var(--text-sub);">
+      <span class="text-base">${m.emoji}</span>
+      <span>${m.label}</span>
+    </button>
+  `).join('');
+
+  const drawerGrid = document.getElementById('drawerModulesGrid');
+  drawerGrid.innerHTML = MODULES.map(m => `
+    <button type="button" onclick="navigate('${m.id}'); closeMoreDrawer();" class="surface-alt p-3 rounded-2xl flex flex-col items-center justify-center gap-1.5 text-center active:scale-95 transition cursor-pointer">
+      <span class="text-2xl">${m.emoji}</span>
+      <span class="text-xs font-bold leading-tight">${m.short}</span>
+    </button>
+  `).join('');
+}
+
+function openMoreDrawer() {
+  if (!isAuthenticated) return showAuthGate(true);
+  document.getElementById('moreDrawer').classList.add('open');
+}
+
+function closeMoreDrawer() {
+  document.getElementById('moreDrawer').classList.remove('open');
+}
+
+function navigate(viewId) {
+  if (!isAuthenticated) {
+    showAuthGate(true);
+    return;
+  }
+  currentView = viewId;
+  const primaryTabs = ['dashboard', 'tasks', 'finance', 'habits'];
+
+  document.querySelectorAll('.bottom-nav-btn').forEach(btn => {
+    const target = btn.dataset.nav;
+    if (primaryTabs.includes(viewId)) {
+      btn.classList.toggle('active', target === viewId);
+    } else {
+      btn.classList.toggle('active', target === 'more');
+    }
+  });
+
+  document.querySelectorAll('[data-dnav]').forEach(btn => {
+    const active = btn.dataset.dnav === viewId;
+    btn.style.backgroundColor = active ? 'var(--accent-soft)' : 'transparent';
+    btn.style.color = active ? 'var(--accent)' : 'var(--text-sub)';
+  });
+
+  const mod = MODULES.find(m => m.id === viewId) || MODULES[0];
+  document.getElementById('headerTitle').textContent = viewId === 'dashboard' ? `Bonjour, ${state.profile.name} 👋` : `${mod.emoji} ${mod.label}`;
+  document.getElementById('headerSub').textContent = mod.sub;
+
+  renderView();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function openModal(title, html) {
+  document.getElementById('modalTitle').textContent = title;
+  document.getElementById('modalContent').innerHTML = html;
+  document.getElementById('modalBackdrop').classList.add('open');
+}
+
+function closeModal() {
+  document.getElementById('modalBackdrop').classList.remove('open');
+}
+
+function renderView() {
+  const actions = document.getElementById('headerActions');
+  actions.innerHTML = '';
+  const container = document.getElementById('appView');
+
+  const routes = {
+    dashboard: renderDashboard,
+    agenda: renderAgenda,
+    tasks: renderTasks,
+    finance: renderFinance,
+    goals: renderGoals,
+    habits: renderHabits,
+    health: renderHealth,
+    learning: renderLearning,
+    journal: renderJournal,
+    social: renderSocial,
+    stats: renderStats,
+    settings: renderSettings
+  };
+
+  if (routes[currentView]) {
+    routes[currentView](container, actions);
+  }
+}
+
+function getFinanceStats(targetMonth = monthStr()) {
+  const allTx = (state.finances.transactions || []).map(tx => ({
+    ...tx,
+    amount: parseAmount(tx.amount),
+    date: normalizeDateStr(tx.date)
+  }));
+
+  const monthTx = allTx.filter(tx => tx.date.startsWith(targetMonth));
+  const income = monthTx.filter(tx => tx.type === 'revenu').reduce((s, x) => s + x.amount, 0);
+  const expenses = monthTx.filter(tx => tx.type === 'depense').reduce((s, x) => s + x.amount, 0);
+  const savedMonth = monthTx.filter(tx => tx.type === 'epargne').reduce((s, x) => s + x.amount, 0);
+  const monthBalance = income - expenses - savedMonth;
+
+  const totalIncome = allTx.filter(tx => tx.type === 'revenu').reduce((s, x) => s + x.amount, 0);
+  const totalExpenses = allTx.filter(tx => tx.type === 'depense').reduce((s, x) => s + x.amount, 0);
+  const totalSavedTx = allTx.filter(tx => tx.type === 'epargne').reduce((s, x) => s + x.amount, 0);
+  const globalAvailable = totalIncome - totalExpenses - totalSavedTx;
+  const totalSavings = parseAmount(state.finances.baseSavings) + totalSavedTx;
+
+  return {
+    income,
+    expenses,
+    savedMonth,
+    monthBalance,
+    available: monthBalance,
+    globalAvailable,
+    totalSavings
+  };
+}
+
+function getGoalPct(goal) {
+  if (!goal.steps || !goal.steps.length) return 0;
+  const done = goal.steps.filter(s => s.done).length;
+  return Math.round((done / goal.steps.length) * 100);
+}
+
+function getProductivityIndex() {
+  const t = todayStr();
+  const totalT = state.tasks.length;
+  const doneT = state.tasks.filter(x => x.status === 'termine').length;
+  const taskPart = totalT ? (doneT / totalT) * 50 : 25;
+
+  const totalH = state.habits.length;
+  const doneH = state.habits.filter(h => h.logs && h.logs[t]).length;
+  const habitPart = totalH ? (doneH / totalH) * 50 : 25;
+
+  return Math.round(taskPart + habitPart);
+}
+
+function getHabitStreak(habit) {
+  let streak = 0;
+  const cursor = new Date();
+  while (true) {
+    const ds = cursor.toISOString().split('T')[0];
+    if (habit.logs && habit.logs[ds]) {
+      streak++;
+      cursor.setDate(cursor.getDate() - 1);
+    } else {
+      break;
+    }
+  }
+  return streak;
+}
+
+function renderDashboard(container, actions) {
+  actions.innerHTML = `
+    <button type="button" onclick="openTransactionModal()" class="px-3 py-2 rounded-xl bg-blue-600 text-white text-xs font-bold shadow-sm active:scale-95 transition cursor-pointer">+ FCFA</button>
+  `;
+
+  const t = todayStr();
+  const quote = QUOTES[new Date().getDate() % QUOTES.length];
+  const fin = getFinanceStats();
+  const pendingTasks = state.tasks.filter(tk => tk.status !== 'termine');
+  const activeGoals = state.goals.filter(g => getGoalPct(g) < 100);
+  const doneHabits = state.habits.filter(h => h.logs && h.logs[t]).length;
+  const habitPct = state.habits.length ? Math.round((doneHabits / state.habits.length) * 100) : 0;
+  const prod = getProductivityIndex();
+  const nextEvents = state.events.filter(e => e.date >= t).sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time)).slice(0, 3);
+
+  container.innerHTML = `
+    <div class="rounded-3xl p-5 text-white bg-gradient-to-br from-blue-600 via-indigo-600 to-violet-700 shadow-lg mb-5">
+      <div class="flex items-center justify-between gap-2 mb-3">
+        <span id="liveDashDateTime" class="text-xs font-medium bg-white/15 px-3 py-1 rounded-full capitalize">
+          ${new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })}
+        </span>
+        <span class="text-xs font-extrabold bg-white/20 px-3 py-1 rounded-full">⚡ ${prod}% Productif</span>
+      </div>
+      <p class="text-sm italic leading-relaxed opacity-95 mb-4">« ${quote} »</p>
+      <div class="grid grid-cols-3 gap-2 pt-3 border-t border-white/15 text-center">
+        <button type="button" onclick="openTaskModal()" class="bg-white/15 hover:bg-white/25 py-2 rounded-xl text-xs font-bold transition cursor-pointer">+ Tâche</button>
+        <button type="button" onclick="openTransactionModal()" class="bg-white/15 hover:bg-white/25 py-2 rounded-xl text-xs font-bold transition cursor-pointer">+ Dépense</button>
+        <button type="button" onclick="openEventModal()" class="bg-white/15 hover:bg-white/25 py-2 rounded-xl text-xs font-bold transition cursor-pointer">+ Agenda</button>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-5">
+      <div onclick="navigate('finance')" class="surface-card p-4 cursor-pointer active:scale-[0.99] transition">
+        <div class="text-xs font-semibold mb-1" style="color:var(--text-sub);">Solde disponible</div>
+        <div class="text-base sm:text-lg font-extrabold truncate ${fin.available >= 0 ? 'text-emerald-500' : 'text-red-500'}">${fmtMoney(fin.available)}</div>
+        <div class="text-[11px] mt-1 truncate" style="color:var(--text-muted);">Dép : ${fmtMoney(fin.expenses)}</div>
+      </div>
+
+      <div onclick="navigate('tasks')" class="surface-card p-4 cursor-pointer active:scale-[0.99] transition">
+        <div class="text-xs font-semibold mb-1" style="color:var(--text-sub);">Tâches restantes</div>
+        <div class="text-xl font-extrabold">${pendingTasks.length}</div>
+        <div class="text-[11px] mt-1" style="color:var(--text-muted);">${state.tasks.length - pendingTasks.length} terminée(s)</div>
+      </div>
+
+      <div onclick="navigate('habits')" class="surface-card p-4 cursor-pointer active:scale-[0.99] transition">
+        <div class="text-xs font-semibold mb-1" style="color:var(--text-sub);">Habitudes du jour</div>
+        <div class="text-xl font-extrabold">${doneHabits}/${state.habits.length}</div>
+        <div class="w-full h-1.5 rounded-full mt-2 overflow-hidden" style="background-color:var(--bg-surface-alt);">
+          <div class="h-full bg-violet-500 rounded-full" style="width:${habitPct}%"></div>
+        </div>
+      </div>
+
+      <div onclick="navigate('goals')" class="surface-card p-4 cursor-pointer active:scale-[0.99] transition">
+        <div class="text-xs font-semibold mb-1" style="color:var(--text-sub);">Objectifs actifs</div>
+        <div class="text-xl font-extrabold">${activeGoals.length}</div>
+        <div class="text-[11px] mt-1" style="color:var(--text-muted);">${state.goals.length - activeGoals.length} atteint(s)</div>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div class="surface-card p-4">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="font-bold text-sm">🔥 Routines d'aujourd'hui</h3>
+          <button type="button" onclick="navigate('habits')" class="text-xs font-bold text-blue-600 cursor-pointer">Voir tout</button>
+        </div>
+        <div class="space-y-2">
+          ${state.habits.slice(0, 5).map(h => {
+            const checked = !!(h.logs && h.logs[t]);
+            return `
+              <div onclick="toggleHabit('${h.id}', '${t}')" class="surface-alt p-3 rounded-xl flex items-center justify-between cursor-pointer active:scale-[0.99] transition">
+                <div class="flex items-center gap-3 min-w-0">
+                  <div class="w-6 h-6 rounded-lg flex items-center justify-center text-xs font-bold shrink-0 ${checked ? 'bg-emerald-500 text-white' : 'border'}" style="border-color:var(--border-color);background-color:${checked ? '' : 'var(--bg-surface)'};">
+                    ${checked ? '✓' : ''}
+                  </div>
+                  <span class="text-sm font-medium truncate ${checked ? 'line-through opacity-60' : ''}">${h.name}</span>
+                </div>
+                <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-600 shrink-0">${getHabitStreak(h)}j</span>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      </div>
+
+      <div class="surface-card p-4">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="font-bold text-sm">📅 Prochains rendez-vous</h3>
+          <button type="button" onclick="navigate('agenda')" class="text-xs font-bold text-blue-600 cursor-pointer">Agenda</button>
+        </div>
+        <div class="space-y-2">
+          ${nextEvents.length ? nextEvents.map(ev => `
+            <div class="surface-alt p-3 rounded-xl flex items-center gap-3">
+              <div class="px-2.5 py-1.5 rounded-lg bg-blue-600/15 text-blue-600 text-xs font-extrabold shrink-0">${ev.time}</div>
+              <div class="min-w-0 flex-1">
+                <div class="text-sm font-bold truncate">${ev.title}</div>
+                <div class="text-xs" style="color:var(--text-sub);">${fmtDateFr(ev.date)} • ${ev.category}</div>
+              </div>
+            </div>
+          `).join('') : '<p class="text-xs text-center py-6" style="color:var(--text-muted);">Aucun rendez-vous à venir.</p>'}
+        </div>
+      </div>
+
+      <div class="surface-card p-4">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="font-bold text-sm">✅ Tâches à traiter</h3>
+          <button type="button" onclick="navigate('tasks')" class="text-xs font-bold text-blue-600 cursor-pointer">Gérer</button>
+        </div>
+        <div class="space-y-2">
+          ${pendingTasks.slice(0, 4).map(tk => `
+            <div class="surface-alt p-3 rounded-xl flex items-center justify-between gap-2">
+              <div onclick="toggleTaskDone('${tk.id}')" class="flex items-center gap-3 min-w-0 cursor-pointer flex-1">
+                <div class="w-5 h-5 rounded-md border shrink-0" style="border-color:var(--border-color);background-color:var(--bg-surface);"></div>
+                <div class="min-w-0">
+                  <div class="text-sm font-semibold truncate">${tk.title}</div>
+                  <div class="text-[11px]" style="color:var(--text-sub);">${fmtDateFr(tk.dueDate)} • ${tk.category}</div>
+                </div>
+              </div>
+              <span class="text-[10px] font-bold px-2 py-0.5 rounded-full uppercase ${tk.priority==='urgente'?'bg-red-500/15 text-red-500':tk.priority==='moyenne'?'bg-amber-500/15 text-amber-500':'bg-blue-500/15 text-blue-500'}">${tk.priority}</span>
+            </div>
+          `).join('') || '<p class="text-xs text-center py-6" style="color:var(--text-muted);">Toutes vos tâches sont terminées !</p>'}
+        </div>
+      </div>
+
+      <div class="surface-card p-4">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="font-bold text-sm">💰 Flux financier (${fmtMonthFr(monthStr())})</h3>
+          <button type="button" onclick="navigate('finance')" class="text-xs font-bold text-blue-600 cursor-pointer">Détails</button>
+        </div>
+        <div class="space-y-2.5 text-sm">
+          <div class="flex justify-between">
+            <span style="color:var(--text-sub);">Revenus du mois</span>
+            <span class="font-bold text-emerald-500">+ ${fmtMoney(fin.income)}</span>
+          </div>
+          <div class="flex justify-between">
+            <span style="color:var(--text-sub);">Dépenses du mois</span>
+            <span class="font-bold text-red-500">- ${fmtMoney(fin.expenses)}</span>
+          </div>
+          <div class="flex justify-between">
+            <span style="color:var(--text-sub);">Épargne versée ce mois</span>
+            <span class="font-bold text-blue-500">${fmtMoney(fin.savedMonth)}</span>
+          </div>
+          <div class="pt-2 border-t flex justify-between font-extrabold" style="border-color:var(--border-color);">
+            <span>Solde du mois</span>
+            <span class="${fin.monthBalance >= 0 ? 'text-emerald-500' : 'text-red-500'}">${fmtMoney(fin.monthBalance)}</span>
+          </div>
+          <div class="flex justify-between text-xs pt-1" style="color:var(--text-sub);">
+            <span>Trésorerie globale cumulée</span>
+            <span class="font-bold">${fmtMoney(fin.globalAvailable)}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function renderAgenda(container, actions) {
+  actions.innerHTML = `<button type="button" onclick="openEventModal()" class="px-3 py-2 rounded-xl bg-blue-600 text-white text-xs font-bold cursor-pointer">+ RDV</button>`;
+
+  const year = agendaDate.getFullYear();
+  const month = agendaDate.getMonth();
+  const monthTitle = agendaDate.toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' });
+
+  container.innerHTML = `
+    <div class="surface-card p-4 mb-4">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="shiftMonth(-1)" class="w-8 h-8 rounded-xl surface-alt font-bold cursor-pointer">◀</button>
+          <span class="font-extrabold text-sm capitalize min-w-[130px] text-center">${monthTitle}</span>
+          <button type="button" onclick="shiftMonth(1)" class="w-8 h-8 rounded-xl surface-alt font-bold cursor-pointer">▶</button>
+        </div>
+        <div class="flex rounded-xl p-1 surface-alt text-xs font-bold">
+          <button type="button" onclick="agendaViewMode='month';renderView()" class="px-2.5 py-1 rounded-lg cursor-pointer ${agendaViewMode==='month'?'bg-blue-600 text-white':''}">Mois</button>
+          <button type="button" onclick="agendaViewMode='week';renderView()" class="px-2.5 py-1 rounded-lg cursor-pointer ${agendaViewMode==='week'?'bg-blue-600 text-white':''}">Semaine</button>
+          <button type="button" onclick="agendaViewMode='day';renderView()" class="px-2.5 py-1 rounded-lg cursor-pointer ${agendaViewMode==='day'?'bg-blue-600 text-white':''}">Jour</button>
+        </div>
+      </div>
+
+      ${agendaViewMode === 'month' ? renderMonthGrid(year, month) : agendaViewMode === 'week' ? renderWeekList() : renderDayList()}
+    </div>
+
+    <div class="surface-card p-4">
+      <h3 class="font-bold text-sm mb-3">📋 Événements programmés (${state.events.length})</h3>
+      <div class="space-y-2">
+        ${state.events.sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time)).map(ev => `
+          <div class="surface-alt p-3 rounded-xl flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <div class="text-sm font-bold truncate">${ev.title} ${ev.reminder ? '🔔' : ''}</div>
+              <div class="text-xs" style="color:var(--text-sub);">${fmtDateFr(ev.date)} à ${ev.time} • <span class="font-semibold">${ev.category}</span></div>
+            </div>
+            <button type="button" onclick="deleteEvent('${ev.id}')" class="px-2.5 py-1.5 rounded-lg bg-red-500/15 text-red-500 text-xs font-bold cursor-pointer">✕</button>
+          </div>
+        `).join('') || '<p class="text-xs text-center py-4" style="color:var(--text-muted);">Aucun événement planifié.</p>'}
+      </div>
+    </div>
+  `;
+}
+
+function renderMonthGrid(year, month) {
+  const first = new Date(year, month, 1);
+  const offset = (first.getDay() + 6) % 7;
+  const totalDays = new Date(year, month + 1, 0).getDate();
+  const t = todayStr();
+  const daysHeader = ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
+
+  let html = `<div class="grid grid-cols-7 gap-1 text-center mb-1">${daysHeader.map(d => `<div class="text-[11px] font-bold py-1" style="color:var(--text-muted);">${d}</div>`).join('')}</div>`;
+  html += `<div class="grid grid-cols-7 gap-1">`;
+
+  for (let i = 0; i < offset; i++) html += `<div class="h-14 rounded-xl opacity-30 surface-alt"></div>`;
+
+  for (let d = 1; d <= totalDays; d++) {
+    const ds = `${year}-${String(month + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+    const evs = state.events.filter(e => e.date === ds);
+    const isToday = ds === t;
+    html += `
+      <div onclick="openEventModal('${ds}')" class="h-14 p-1.5 rounded-xl border flex flex-col justify-between cursor-pointer active:scale-95 transition ${isToday ? 'border-blue-600 bg-blue-600/10' : ''}" style="border-color:${isToday ? '' : 'var(--border-color)'};">
+        <span class="text-xs font-bold ${isToday ? 'text-blue-600' : ''}">${d}</span>
+        ${evs.length ? `<span class="text-[10px] font-bold px-1 rounded bg-blue-600 text-white truncate">${evs.length} RDV</span>` : ''}
+      </div>
+    `;
+  }
+  return html + `</div>`;
+}
+
+function renderWeekList() {
+  const base = new Date();
+  const mon = new Date(base);
+  mon.setDate(base.getDate() - ((base.getDay() + 6) % 7));
+  let out = '<div class="space-y-2">';
+  for (let i = 0; i < 7; i++) {
+    const d = new Date(mon);
+    d.setDate(mon.getDate() + i);
+    const ds = d.toISOString().split('T')[0];
+    const evs = state.events.filter(e => e.date === ds);
+    out += `
+      <div class="surface-alt p-3 rounded-xl">
+        <div class="flex justify-between items-center mb-1">
+          <span class="text-xs font-extrabold capitalize">${d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'short' })}</span>
+          <button type="button" onclick="openEventModal('${ds}')" class="text-xs font-bold text-blue-600 cursor-pointer">+ Ajouter</button>
+        </div>
+        ${evs.map(e => `<div class="text-xs py-0.5"><strong>${e.time}</strong> — ${e.title} (${e.category})</div>`).join('') || `<div class="text-[11px]" style="color:var(--text-muted);">Journée libre</div>`}
+      </div>
+    `;
+  }
+  return out + '</div>';
+}
+
+function renderDayList() {
+  const t = todayStr();
+  const evs = state.events.filter(e => e.date === t).sort((a,b)=>a.time.localeCompare(b.time));
+  return `
+    <div class="space-y-2">
+      <div class="text-xs font-bold mb-2">Programme du ${fmtDateFr(t)}</div>
+      ${evs.map(e => `
+        <div class="surface-alt p-3 rounded-xl flex items-center gap-3">
+          <span class="px-2.5 py-1 rounded-lg bg-blue-600 text-white text-xs font-bold">${e.time}</span>
+          <div>
+            <div class="text-sm font-bold">${e.title}</div>
+            <div class="text-xs" style="color:var(--text-sub);">${e.category} ${e.notes ? '• ' + e.notes : ''}</div>
+          </div>
+        </div>
+      `).join('') || '<p class="text-xs text-center py-6" style="color:var(--text-muted);">Aucun événement aujourd’hui.</p>'}
+    </div>
+  `;
+}
+
+function shiftMonth(delta) {
+  agendaDate.setMonth(agendaDate.getMonth() + delta);
+  renderView();
+}
+
+function openEventModal(preset = todayStr()) {
+  openModal('Planifier un événement', `
+    <form onsubmit="saveEvent(event)" class="space-y-3">
+      <div>
+        <label class="block text-xs font-bold mb-1">Titre *</label>
+        <input type="text" id="evTitle" class="input-field" required placeholder="Ex: Réunion, Consultation, Sport..." />
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="block text-xs font-bold mb-1">Date *</label>
+          <input type="date" id="evDate" class="input-field" value="${preset}" required />
+        </div>
+        <div>
+          <label class="block text-xs font-bold mb-1">Horaire *</label>
+          <input type="time" id="evTime" class="input-field" value="09:00" required />
+        </div>
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="block text-xs font-bold mb-1">Catégorie</label>
+          <select id="evCat" class="input-field">
+            <option>Travail</option><option>Personnel</option><option>Santé</option><option>Famille</option><option>Finances</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-bold mb-1">Rappel</label>
+          <select id="evRem" class="input-field">
+            <option value="true">Activé 🔔</option>
+            <option value="false">Sans rappel</option>
+          </select>
+        </div>
+      </div>
+      <div>
+        <label class="block text-xs font-bold mb-1">Notes</label>
+        <input type="text" id="evNotes" class="input-field" placeholder="Lieu ou précision..." />
+      </div>
+      <button type="submit" class="w-full py-3 rounded-xl bg-blue-600 text-white font-bold text-sm cursor-pointer">Enregistrer</button>
+    </form>
+  `);
+}
+
+function saveEvent(e) {
+  e.preventDefault();
+  state.events.push({
+    id: uid(),
+    title: document.getElementById('evTitle').value.trim(),
+    date: document.getElementById('evDate').value,
+    time: document.getElementById('evTime').value,
+    category: document.getElementById('evCat').value,
+    reminder: document.getElementById('evRem').value === 'true',
+    notes: document.getElementById('evNotes').value.trim()
+  });
+  saveState();
+  closeModal();
+  renderView();
+  showToast('Événement ajouté');
+}
+
+function deleteEvent(id) {
+  state.events = state.events.filter(x => x.id !== id);
+  saveState();
+  renderView();
+  showToast('Événement supprimé');
+}
+
+function renderTasks(container, actions) {
+  actions.innerHTML = `
+    <button type="button" onclick="openTaskCatModal()" class="px-2.5 py-2 rounded-xl surface-alt text-xs font-bold cursor-pointer">+ Cat.</button>
+    <button type="button" onclick="openTaskModal()" class="px-3 py-2 rounded-xl bg-blue-600 text-white text-xs font-bold cursor-pointer">+ Tâche</button>
+  `;
+
+  const t = todayStr();
+  const total = state.tasks.length;
+  const done = state.tasks.filter(x => x.status === 'termine').length;
+  const rate = total ? Math.round((done / total) * 100) : 0;
+  const overdue = state.tasks.filter(x => x.status !== 'termine' && x.dueDate < t);
+
+  let list = state.tasks;
+  if (taskStatusFilter === 'overdue') list = overdue;
+  else if (taskStatusFilter !== 'all') list = state.tasks.filter(x => x.status === taskStatusFilter);
+
+  container.innerHTML = `
+    <div class="surface-card p-4 mb-4">
+      <div class="flex justify-between items-center mb-2">
+        <span class="text-xs font-bold" style="color:var(--text-sub);">Taux d'accomplissement global</span>
+        <span class="text-sm font-extrabold text-emerald-500">${rate}% (${done}/${total})</span>
+      </div>
+      <div class="w-full h-2.5 rounded-full overflow-hidden" style="background-color:var(--bg-surface-alt);">
+        <div class="h-full bg-emerald-500 rounded-full transition-all" style="width:${rate}%"></div>
+      </div>
+      ${overdue.length ? `<div class="mt-3 px-3 py-2 rounded-xl bg-red-500/15 text-red-500 text-xs font-bold">⚠️ ${overdue.length} tâche(s) en retard nécessite(nt) votre attention</div>` : ''}
+    </div>
+
+    <div class="flex gap-2 overflow-x-auto no-scrollbar pb-2 mb-3">
+      ${[
+        { id: 'all', label: `Toutes (${total})` },
+        { id: 'a_faire', label: 'À faire' },
+        { id: 'en_cours', label: 'En cours' },
+        { id: 'termine', label: 'Terminées' },
+        { id: 'overdue', label: `En retard (${overdue.length})` }
+      ].map(f => `
+        <button type="button" onclick="taskStatusFilter='${f.id}';renderView()" class="px-3.5 py-2 rounded-full text-xs font-bold whitespace-nowrap transition cursor-pointer ${taskStatusFilter === f.id ? 'bg-blue-600 text-white' : 'surface-card'}">
+          ${f.label}
+        </button>
+      `).join('')}
+    </div>
+
+    <div class="space-y-2.5">
+      ${list.map(tk => {
+        const isLate = tk.status !== 'termine' && tk.dueDate < t;
+        return `
+          <div class="surface-card p-3.5 flex items-center justify-between gap-2.5">
+            <div onclick="toggleTaskDone('${tk.id}')" class="flex items-start gap-3 min-w-0 flex-1 cursor-pointer">
+              <div class="w-6 h-6 mt-0.5 rounded-lg flex items-center justify-center text-xs font-bold shrink-0 ${tk.status==='termine'?'bg-emerald-500 text-white':'border'}" style="border-color:var(--border-color);">
+                ${tk.status==='termine'?'✓':''}
+              </div>
+              <div class="min-w-0 flex-1">
+                <div class="text-sm font-bold ${tk.status==='termine'?'line-through opacity-50':''}">${tk.title}</div>
+                <div class="flex flex-wrap items-center gap-1.5 mt-1">
+                  <span class="text-[10px] font-bold px-2 py-0.5 rounded-full uppercase ${tk.priority==='urgente'?'bg-red-500/15 text-red-500':tk.priority==='moyenne'?'bg-amber-500/15 text-amber-500':'bg-blue-500/15 text-blue-500'}">${tk.priority}</span>
+                  <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full surface-alt">${tk.category}</span>
+                  <span class="text-[11px] ${isLate?'text-red-500 font-bold':''}" style="${isLate?'':'color:var(--text-sub);'}">${isLate?'Retard: ':'Échéance: '}${fmtDateFr(tk.dueDate)}</span>
+                </div>
+              </div>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button type="button" onclick="openTaskModal('${tk.id}')" class="p-2 rounded-lg surface-alt text-xs font-bold cursor-pointer">✎</button>
+              <button type="button" onclick="deleteTask('${tk.id}')" class="p-2 rounded-lg bg-red-500/15 text-red-500 text-xs font-bold cursor-pointer">✕</button>
+            </div>
+          </div>
+        `;
+      }).join('') || '<div class="surface-card p-8 text-center text-xs" style="color:var(--text-muted);">Aucune tâche dans ce filtre.</div>'}
+    </div>
+  `;
+}
+
+function openTaskModal(editId = '') {
+  const tk = editId ? state.tasks.find(x => x.id === editId) : null;
+  openModal(tk ? 'Modifier la tâche' : 'Nouvelle tâche', `
+    <form onsubmit="saveTask(event, '${editId}')" class="space-y-3">
+      <div>
+        <label class="block text-xs font-bold mb-1">Titre de la tâche *</label>
+        <input type="text" id="tkTitle" class="input-field" value="${tk ? tk.title : ''}" required placeholder="Ex: Envoyer le devis..." />
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="block text-xs font-bold mb-1">Date limite *</label>
+          <input type="date" id="tkDue" class="input-field" value="${tk ? tk.dueDate : todayStr()}" required />
+        </div>
+        <div>
+          <label class="block text-xs font-bold mb-1">Priorité</label>
+          <select id="tkPrio" class="input-field">
+            <option value="faible" ${tk?.priority==='faible'?'selected':''}>Faible</option>
+            <option value="moyenne" ${!tk||tk?.priority==='moyenne'?'selected':''}>Moyenne</option>
+            <option value="urgente" ${tk?.priority==='urgente'?'selected':''}>Urgente</option>
+          </select>
+        </div>
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="block text-xs font-bold mb-1">Catégorie</label>
+          <select id="tkCat" class="input-field">
+            ${state.taskCategories.map(c => `<option value="${c}" ${tk?.category===c?'selected':''}>${c}</option>`).join('')}
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-bold mb-1">Statut</label>
+          <select id="tkStat" class="input-field">
+            <option value="a_faire" ${tk?.status==='a_faire'?'selected':''}>À faire</option>
+            <option value="en_cours" ${tk?.status==='en_cours'?'selected':''}>En cours</option>
+            <option value="termine" ${tk?.status==='termine'?'selected':''}>Terminé</option>
+          </select>
+        </div>
+      </div>
+      <button type="submit" class="w-full py-3 rounded-xl bg-blue-600 text-white font-bold text-sm cursor-pointer">${tk ? 'Mettre à jour' : 'Créer la tâche'}</button>
+    </form>
+  `);
+}
+
+function saveTask(e, editId) {
+  e.preventDefault();
+  const data = {
+    title: document.getElementById('tkTitle').value.trim(),
+    dueDate: document.getElementById('tkDue').value,
+    priority: document.getElementById('tkPrio').value,
+    category: document.getElementById('tkCat').value,
+    status: document.getElementById('tkStat').value
+  };
+  if (editId) {
+    const idx = state.tasks.findIndex(x => x.id === editId);
+    if (idx > -1) state.tasks[idx] = { ...state.tasks[idx], ...data };
+  } else {
+    state.tasks.unshift({ id: uid(), ...data });
+  }
+  saveState();
+  closeModal();
+  renderView();
+  showToast(editId ? 'Tâche modifiée' : 'Tâche ajoutée');
+}
+
+function toggleTaskDone(id) {
+  const tk = state.tasks.find(x => x.id === id);
+  if (tk) {
+    tk.status = tk.status === 'termine' ? 'a_faire' : 'termine';
+    saveState();
+    renderView();
+  }
+}
+
+function deleteTask(id) {
+  state.tasks = state.tasks.filter(x => x.id !== id);
+  saveState();
+  renderView();
+  showToast('Tâche supprimée');
+}
+
+function openTaskCatModal() {
+  openModal('Catégories personnalisées', `
+    <form onsubmit="addTaskCat(event)" class="flex gap-2 mb-4">
+      <input type="text" id="newCatInp" class="input-field" placeholder="Nouvelle catégorie..." required />
+      <button type="submit" class="px-4 rounded-xl bg-blue-600 text-white font-bold text-sm cursor-pointer">Ajouter</button>
+    </form>
+    <div class="flex flex-wrap gap-2">
+      ${state.taskCategories.map(c => `<span class="px-3 py-1.5 rounded-full text-xs font-bold bg-blue-600/15 text-blue-600">${c}</span>`).join('')}
+    </div>
+  `);
+}
+
+function addTaskCat(e) {
+  e.preventDefault();
+  const v = document.getElementById('newCatInp').value.trim();
+  if (v && !state.taskCategories.includes(v)) {
+    state.taskCategories.push(v);
+    saveState();
+    openTaskCatModal();
+    showToast('Catégorie ajoutée');
+  }
+}
+
+function renderFinance(container, actions) {
+  actions.innerHTML = `
+    <button type="button" onclick="openBudgetSettingsModal()" class="px-2.5 py-2 rounded-xl surface-alt text-xs font-bold cursor-pointer">Budgets</button>
+    <button type="button" onclick="openTransactionModal()" class="px-3 py-2 rounded-xl bg-blue-600 text-white text-xs font-bold cursor-pointer">+ Flux</button>
+  `;
+
+  if (!selectedFinanceMonth) selectedFinanceMonth = monthStr();
+  const fin = getFinanceStats(selectedFinanceMonth);
+  const remDebts = state.finances.debts.reduce((s, d) => s + Math.max(0, parseAmount(d.total) - parseAmount(d.paid)), 0);
+  const hasSalaryThisMonth = state.finances.transactions.some(
+    tx => normalizeDateStr(tx.date).startsWith(selectedFinanceMonth) && tx.type === 'revenu' && (tx.category === 'Salaire' || tx.isSalarySync)
+  );
+
+  container.innerHTML = `
+    <div class="surface-card p-3.5 mb-4 flex flex-wrap items-center justify-between gap-2.5">
+      <div class="flex items-center gap-2">
+        <span class="text-xs font-bold" style="color:var(--text-sub);">Période :</span>
+        <input type="month" value="${selectedFinanceMonth}" onchange="selectedFinanceMonth=this.value||monthStr();renderView()" class="px-2.5 py-1.5 rounded-xl surface-alt text-xs font-extrabold outline-none" />
+      </div>
+      ${!hasSalaryThisMonth && parseAmount(state.finances.monthlySalary) > 0 ? `
+        <button type="button" onclick="creditMonthlySalary()" class="px-3 py-1.5 rounded-xl bg-emerald-600 text-white text-xs font-bold shadow-sm active:scale-95 transition cursor-pointer">
+          + Encaisser salaire (${fmtMoney(state.finances.monthlySalary)})
+        </button>
+      ` : `
+        <span class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-600">
+          ✓ Salaire de base : ${fmtMoney(state.finances.monthlySalary)}
+        </span>
+      `}
+    </div>
+
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4">
+      <div class="surface-card p-3.5">
+        <div class="text-[11px] font-semibold" style="color:var(--text-sub);">Revenus (${selectedFinanceMonth})</div>
+        <div class="text-base font-extrabold text-emerald-500 mt-1 truncate">${fmtMoney(fin.income)}</div>
+      </div>
+      <div class="surface-card p-3.5">
+        <div class="text-[11px] font-semibold" style="color:var(--text-sub);">Dépenses (${selectedFinanceMonth})</div>
+        <div class="text-base font-extrabold text-red-500 mt-1 truncate">${fmtMoney(fin.expenses)}</div>
+      </div>
+      <div class="surface-card p-3.5">
+        <div class="text-[11px] font-semibold" style="color:var(--text-sub);">Solde du mois</div>
+        <div class="text-base font-extrabold mt-1 truncate ${fin.monthBalance >= 0 ? 'text-emerald-500' : 'text-red-500'}">${fmtMoney(fin.monthBalance)}</div>
+        <div class="text-[10px] mt-0.5 truncate" style="color:var(--text-muted);">Global : ${fmtMoney(fin.globalAvailable)}</div>
+      </div>
+      <div class="surface-card p-3.5">
+        <div class="text-[11px] font-semibold" style="color:var(--text-sub);">Épargne cumulée</div>
+        <div class="text-base font-extrabold text-blue-600 mt-1 truncate">${fmtMoney(fin.totalSavings)}</div>
+        <div class="text-[10px] mt-0.5 truncate" style="color:var(--text-muted);">Ce mois : +${fmtMoney(fin.savedMonth)}</div>
+      </div>
+    </div>
+
+    <div class="flex gap-2 overflow-x-auto no-scrollbar mb-4">
+      ${[
+        { id: 'overview', label: '📊 Graphiques & Budgets' },
+        { id: 'history', label: `🧾 Historique (${state.finances.transactions.length})` },
+        { id: 'debts', label: `💳 Dettes (${fmtMoney(remDebts)})` }
+      ].map(t => `
+        <button type="button" onclick="financeSubTab='${t.id}';renderView()" class="px-3.5 py-2 rounded-full text-xs font-bold whitespace-nowrap cursor-pointer ${financeSubTab===t.id?'bg-blue-600 text-white':'surface-card'}">
+          ${t.label}
+        </button>
+      `).join('')}
+    </div>
+
+    <div id="finBody"></div>
+  `;
+
+  const finBody = document.getElementById('finBody');
+  if (financeSubTab === 'overview') {
+    const expCat = {};
+    state.finances.transactions
+      .filter(tx => normalizeDateStr(tx.date).startsWith(selectedFinanceMonth) && tx.type === 'depense')
+      .forEach(tx => {
+        expCat[tx.category] = (expCat[tx.category] || 0) + parseAmount(tx.amount);
+      });
+
+    finBody.innerHTML = `
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+        <div class="surface-card p-4">
+          <h3 class="font-bold text-sm mb-2">Répartition des dépenses (${fmtMonthFr(selectedFinanceMonth)})</h3>
+          <div class="h-48"><canvas id="finDonut"></canvas></div>
+        </div>
+        <div class="surface-card p-4">
+          <h3 class="font-bold text-sm mb-2">Revenus vs Dépenses vs Épargne</h3>
+          <div class="h-48"><canvas id="finBars"></canvas></div>
+        </div>
+      </div>
+
+      <div class="surface-card p-4">
+        <div class="flex justify-between items-center mb-3">
+          <h3 class="font-bold text-sm">🎯 Plafonds budgétaires (${fmtMonthFr(selectedFinanceMonth)})</h3>
+          <button type="button" onclick="openBudgetSettingsModal()" class="text-xs font-bold text-blue-600 cursor-pointer">Configurer</button>
+        </div>
+        <div class="space-y-3">
+          ${Object.entries(state.finances.budgets).map(([cat, rawLimit]) => {
+            const limit = parseAmount(rawLimit);
+            const spent = expCat[cat] || 0;
+            const pct = limit > 0 ? Math.min(100, Math.round((spent / limit) * 100)) : (spent > 0 ? 100 : 0);
+            const over = spent > limit;
+            return `
+              <div>
+                <div class="flex justify-between text-xs font-bold mb-1">
+                  <span>${cat}</span>
+                  <span class="${over ? 'text-red-500' : ''}">${fmtMoney(spent)} / ${fmtMoney(limit)}</span>
+                </div>
+                <div class="w-full h-2 rounded-full overflow-hidden" style="background-color:var(--bg-surface-alt);">
+                  <div class="h-full rounded-full ${over ? 'bg-red-500' : pct > 80 ? 'bg-amber-500' : 'bg-emerald-500'}" style="width:${pct}%"></div>
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      </div>
+    `;
+
+    setTimeout(() => {
+      drawDonut('finDonut', Object.keys(expCat), Object.values(expCat));
+      drawBars('finBars', ['Revenus', 'Dépenses', 'Épargne'], [fin.income, fin.expenses, fin.savedMonth], ['#10b981', '#ef4444', '#2563eb']);
+    }, 30);
+  } else if (financeSubTab === 'history') {
+    const sortedTx = [...state.finances.transactions].sort((a, b) => normalizeDateStr(b.date).localeCompare(normalizeDateStr(a.date)));
+    finBody.innerHTML = `
+      <div class="space-y-2">
+        ${sortedTx.map(tx => `
+          <div class="surface-card p-3.5 flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <div class="text-sm font-bold truncate">${tx.title}</div>
+              <div class="text-xs" style="color:var(--text-sub);">${fmtDateFr(tx.date)} • ${tx.category}</div>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <span class="text-xs font-extrabold ${tx.type==='revenu'?'text-emerald-500':tx.type==='epargne'?'text-blue-500':'text-red-500'}">
+                ${tx.type==='revenu'?'+':'-'}${fmtMoney(tx.amount)}
+              </span>
+              <button type="button" onclick="openTransactionModal('${tx.id}')" class="p-1.5 rounded-lg surface-alt text-xs font-bold cursor-pointer">✎</button>
+              <button type="button" onclick="deleteTransaction('${tx.id}')" class="p-1.5 rounded-lg bg-red-500/15 text-red-500 text-xs font-bold cursor-pointer">✕</button>
+            </div>
+          </div>
+        `).join('') || '<div class="surface-card p-6 text-center text-xs" style="color:var(--text-muted);">Aucune transaction enregistrée.</div>'}
+      </div>
+    `;
+  } else {
+    finBody.innerHTML = `
+      <div class="surface-card p-4">
+        <div class="flex justify-between items-center mb-3">
+          <h3 class="font-bold text-sm">Dettes & Remboursements</h3>
+          <button type="button" onclick="openDebtModal()" class="px-3 py-1.5 rounded-xl bg-blue-600 text-white text-xs font-bold cursor-pointer">+ Ajouter</button>
+        </div>
+        <div class="space-y-3">
+          ${state.finances.debts.map(d => {
+            const total = parseAmount(d.total);
+            const paid = parseAmount(d.paid);
+            const pct = total > 0 ? Math.min(100, Math.round((paid / total) * 100)) : 0;
+            const rest = Math.max(0, total - paid);
+            const linkedPayments = state.finances.transactions.filter(tx => tx.type === 'depense' && tx.debtId === d.id);
+            return `
+              <div class="surface-alt p-3.5 rounded-2xl">
+                <div class="flex justify-between items-start mb-2">
+                  <div>
+                    <div class="font-bold text-sm">${d.person}</div>
+                    <div class="text-xs" style="color:var(--text-sub);">Reste : <strong>${fmtMoney(rest)}</strong> • Échéance ${fmtDateFr(d.dueDate)}</div>
+                  </div>
+                  <div class="flex gap-1.5">
+                    <button type="button" onclick="openRepayModal('${d.id}')" class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-xs font-bold cursor-pointer">Payer</button>
+                    <button type="button" onclick="deleteDebt('${d.id}')" class="px-2 py-1 rounded-lg bg-red-500/15 text-red-500 text-xs font-bold cursor-pointer">✕</button>
+                  </div>
+                </div>
+                <div class="w-full h-2 rounded-full overflow-hidden mb-1" style="background-color:var(--bg-surface);">
+                  <div class="h-full bg-blue-600 rounded-full" style="width:${pct}%"></div>
+                </div>
+                <div class="text-[11px] text-right" style="color:var(--text-muted);">${fmtMoney(paid)} / ${fmtMoney(total)} (${pct}%)</div>
+                ${linkedPayments.length ? `
+                  <div class="mt-2.5 pt-2 border-t space-y-1" style="border-color:var(--border-color);">
+                    <div class="text-[11px] font-bold" style="color:var(--text-sub);">Historique des paiements (${linkedPayments.length})</div>
+                    ${linkedPayments.map(lp => `
+                      <div class="flex justify-between text-[11px]">
+                        <span>${fmtDateFr(lp.date)}</span>
+                        <span class="font-bold text-red-500">- ${fmtMoney(lp.amount)}</span>
+                      </div>
+                    `).join('')}
+                  </div>
+                ` : ''}
+              </div>
+            `;
+          }).join('') || '<p class="text-xs text-center py-6" style="color:var(--text-muted);">Aucune dette enregistrée.</p>'}
+        </div>
+      </div>
+    `;
+  }
+}
+
+function creditMonthlySalary() {
+  const sal = parseAmount(state.finances.monthlySalary);
+  if (sal <= 0) {
+    showToast('Définissez un salaire mensuel dans Budgets');
+    return;
+  }
+  const targetDate = selectedFinanceMonth === monthStr() ? todayStr() : `${selectedFinanceMonth}-01`;
+  state.finances.transactions.unshift({
+    id: uid(),
+    type: 'revenu',
+    title: `Salaire (${fmtMonthFr(selectedFinanceMonth)})`,
+    amount: sal,
+    category: 'Salaire',
+    date: targetDate,
+    isSalarySync: true
+  });
+  saveState();
+  renderView();
+  showToast('Salaire encaissé pour ce mois');
+}
+
+function openTransactionModal(editId = '') {
+  const cats = Object.keys(state.finances.budgets);
+  const existing = editId ? state.finances.transactions.find(x => x.id === editId) : null;
+  const defaultDate = existing ? normalizeDateStr(existing.date) : (selectedFinanceMonth === monthStr() ? todayStr() : `${selectedFinanceMonth}-01`);
+
+  openModal(existing ? 'Modifier la transaction' : 'Nouvelle transaction (FCFA)', `
+    <form onsubmit="saveTransaction(event, '${editId}')" class="space-y-3">
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="block text-xs font-bold mb-1">Type</label>
+          <select id="txType" class="input-field" onchange="syncDefaultTxCategory()">
+            <option value="depense" ${!existing||existing.type==='depense'?'selected':''}>Dépense (-)</option>
+            <option value="revenu" ${existing?.type==='revenu'?'selected':''}>Revenu / Salaire (+)</option>
+            <option value="epargne" ${existing?.type==='epargne'?'selected':''}>Épargne</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-bold mb-1">Montant (FCFA) *</label>
+          <input type="text" inputmode="decimal" id="txAmt" class="input-field" value="${existing ? existing.amount : ''}" required placeholder="15000" />
+        </div>
+      </div>
+      <div>
+        <label class="block text-xs font-bold mb-1">Libellé *</label>
+        <input type="text" id="txTitle" class="input-field" value="${existing ? existing.title : ''}" required placeholder="Ex: Courses, Salaire, Prime..." />
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="block text-xs font-bold mb-1">Catégorie</label>
+          <select id="txCat" class="input-field">
+            ${cats.map(c => `<option value="${c}" ${existing?.category===c?'selected':''}>${c}</option>`).join('')}
+            <option value="Salaire" ${existing?.category==='Salaire'?'selected':''}>Salaire</option>
+            <option value="Revenu extra" ${existing?.category==='Revenu extra'?'selected':''}>Revenu supplémentaire</option>
+            <option value="Épargne" ${existing?.category==='Épargne'?'selected':''}>Épargne</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-bold mb-1">Date *</label>
+          <input type="date" id="txDate" class="input-field" value="${defaultDate}" required />
+        </div>
+      </div>
+      <button type="submit" class="w-full py-3 rounded-xl bg-blue-600 text-white font-bold text-sm cursor-pointer">${existing ? 'Mettre à jour' : 'Enregistrer'}</button>
+    </form>
+  `);
+}
+
+function syncDefaultTxCategory() {
+  const type = document.getElementById('txType')?.value;
+  const cat = document.getElementById('txCat');
+  if (!cat) return;
+  if (type === 'revenu') cat.value = 'Salaire';
+  else if (type === 'epargne') cat.value = 'Épargne';
+  else if (cat.value === 'Salaire' || cat.value === 'Épargne' || cat.value === 'Revenu extra') cat.value = 'Alimentation';
+}
+
+function saveTransaction(e, editId = '') {
+  e.preventDefault();
+  const type = document.getElementById('txType').value;
+  const amount = parseAmount(document.getElementById('txAmt').value);
+  if (amount <= 0) {
+    showToast('Veuillez saisir un montant valide supérieur à 0');
+    return;
+  }
+
+  const txDate = normalizeDateStr(document.getElementById('txDate').value);
+  const category = document.getElementById('txCat').value;
+  const payload = {
+    type,
+    amount,
+    title: document.getElementById('txTitle').value.trim(),
+    category,
+    date: txDate,
+    isSalarySync: type === 'revenu' && category === 'Salaire'
+  };
+
+  if (editId) {
+    const idx = state.finances.transactions.findIndex(x => x.id === editId);
+    if (idx > -1) state.finances.transactions[idx] = { ...state.finances.transactions[idx], ...payload };
+  } else {
+    state.finances.transactions.unshift({ id: uid(), ...payload });
+  }
+
+  selectedFinanceMonth = txDate.slice(0, 7);
+  saveState();
+  closeModal();
+  renderView();
+  showToast(editId ? 'Transaction mise à jour' : 'Transaction enregistrée');
+}
+
+function deleteTransaction(id) {
+  state.finances.transactions = state.finances.transactions.filter(x => x.id !== id);
+  saveState();
+  renderView();
+  showToast('Transaction supprimée');
+}
+
+function openBudgetSettingsModal() {
+  const fin = getFinanceStats(selectedFinanceMonth);
+  openModal('Salaire, Épargne & Budgets', `
+    <form onsubmit="saveBudgetSettings(event)" class="space-y-3">
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="block text-xs font-bold mb-1">Salaire mensuel (FCFA)</label>
+          <input type="text" inputmode="decimal" id="bSal" class="input-field" value="${parseAmount(state.finances.monthlySalary)}" required />
+        </div>
+        <div>
+          <label class="block text-xs font-bold mb-1">Épargne totale cumulée (FCFA)</label>
+          <input type="text" inputmode="decimal" id="bSav" class="input-field" value="${fin.totalSavings}" required />
+        </div>
+      </div>
+      <label class="flex items-center gap-2 text-xs font-semibold pt-1 cursor-pointer">
+        <input type="checkbox" id="bSyncSalary" checked class="w-4 h-4 accent-blue-600" />
+        <span>Mettre à jour aussi le salaire dans les revenus de ${fmtMonthFr(selectedFinanceMonth)}</span>
+      </label>
+      <div class="text-xs font-bold pt-2">Plafonds mensuels par catégorie</div>
+      <div class="grid grid-cols-2 gap-2.5">
+        ${Object.entries(state.finances.budgets).map(([cat, val]) => `
+          <div>
+            <label class="block text-[11px] font-semibold mb-1">${cat}</label>
+            <input type="text" inputmode="decimal" data-bcat="${cat}" class="input-field" value="${parseAmount(val)}" required />
+          </div>
+        `).join('')}
+      </div>
+      <button type="submit" class="w-full py-3 rounded-xl bg-blue-600 text-white font-bold text-sm cursor-pointer">Valider</button>
+    </form>
+  `);
+}
+
+function saveBudgetSettings(e) {
+  e.preventDefault();
+  const newSalary = parseAmount(document.getElementById('bSal').value);
+  const desiredTotalSavings = parseAmount(document.getElementById('bSav').value);
+  const syncSal = document.getElementById('bSyncSalary').checked;
+
+  state.finances.monthlySalary = newSalary;
+
+  const loggedSavings = state.finances.transactions
+    .filter(tx => tx.type === 'epargne')
+    .reduce((s, x) => s + parseAmount(x.amount), 0);
+  state.finances.baseSavings = Math.max(0, desiredTotalSavings - loggedSavings);
+
+  if (syncSal) {
+    const salTx = state.finances.transactions.find(
+      tx => normalizeDateStr(tx.date).startsWith(selectedFinanceMonth) && tx.type === 'revenu' && (tx.category === 'Salaire' || tx.isSalarySync)
+    );
+    if (salTx) {
+      if (newSalary > 0) {
+        salTx.amount = newSalary;
+      } else {
+        state.finances.transactions = state.finances.transactions.filter(x => x.id !== salTx.id);
+      }
+    } else if (newSalary > 0) {
+      const targetDate = selectedFinanceMonth === monthStr() ? todayStr() : `${selectedFinanceMonth}-01`;
+      state.finances.transactions.unshift({
+        id: uid(),
+        type: 'revenu',
+        title: `Salaire (${fmtMonthFr(selectedFinanceMonth)})`,
+        amount: newSalary,
+        category: 'Salaire',
+        date: targetDate,
+        isSalarySync: true
+      });
+    }
+  }
+
+  document.querySelectorAll('[data-bcat]').forEach(inp => {
+    state.finances.budgets[inp.dataset.bcat] = parseAmount(inp.value);
+  });
+
+  saveState();
+  closeModal();
+  renderView();
+  showToast('Paramètres financiers mis à jour');
+}
+
+function openDebtModal() {
+  openModal('Nouvelle dette', `
+    <form onsubmit="saveDebt(event)" class="space-y-3">
+      <div><label class="block text-xs font-bold mb-1">Libellé / Créancier *</label><input type="text" id="dName" class="input-field" required /></div>
+      <div class="grid grid-cols-2 gap-3">
+        <div><label class="block text-xs font-bold mb-1">Montant total (FCFA)</label><input type="text" inputmode="decimal" id="dTot" class="input-field" required /></div>
+        <div><label class="block text-xs font-bold mb-1">Déjà payé (FCFA)</label><input type="text" inputmode="decimal" id="dPaid" class="input-field" value="0" required /></div>
+      </div>
+      <div><label class="block text-xs font-bold mb-1">Échéance</label><input type="date" id="dDue" class="input-field" value="${todayStr()}" required /></div>
+      <button type="submit" class="w-full py-3 rounded-xl bg-blue-600 text-white font-bold text-sm cursor-pointer">Enregistrer</button>
+    </form>
+  `);
+}
+
+function saveDebt(e) {
+  e.preventDefault();
+  const total = parseAmount(document.getElementById('dTot').value);
+  const paid = parseAmount(document.getElementById('dPaid').value);
+  if (total <= 0) {
+    showToast('Montant total invalide');
+    return;
+  }
+  state.finances.debts.push({
+    id: uid(),
+    person: document.getElementById('dName').value.trim(),
+    total,
+    paid: Math.min(total, paid),
+    dueDate: normalizeDateStr(document.getElementById('dDue').value)
+  });
+  saveState();
+  closeModal();
+  renderView();
+  showToast('Dette ajoutée');
+}
+
+function openRepayModal(debtId) {
+  const d = state.finances.debts.find(x => x.id === debtId);
+  if (!d) return;
+  const maxRem = Math.max(0, parseAmount(d.total) - parseAmount(d.paid));
+  const defaultRepayDate = selectedFinanceMonth === monthStr() ? todayStr() : `${selectedFinanceMonth}-01`;
+  openModal('Enregistrer un remboursement', `
+    <form onsubmit="applyRepayment(event, '${debtId}')" class="space-y-3">
+      <p class="text-xs" style="color:var(--text-sub);">Reste à rembourser pour <strong>${d.person}</strong> : <strong>${fmtMoney(maxRem)}</strong></p>
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="block text-xs font-bold mb-1">Montant versé (FCFA) *</label>
+          <input type="text" inputmode="decimal" id="repAmt" class="input-field" required placeholder="${maxRem || 10000}" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold mb-1">Date du paiement *</label>
+          <input type="date" id="repDate" class="input-field" value="${defaultRepayDate}" required />
+        </div>
+      </div>
+      <button type="submit" class="w-full py-3 rounded-xl bg-emerald-600 text-white font-bold text-sm cursor-pointer">Valider et déduire du mois</button>
+    </form>
+  `);
+}
+
+function applyRepayment(e, debtId) {
+  e.preventDefault();
+  const d = state.finances.debts.find(x => x.id === debtId);
+  const amt = parseAmount(document.getElementById('repAmt').value);
+  if (d && amt > 0) {
+    const rem = Math.max(0, parseAmount(d.total) - parseAmount(d.paid));
+    if (rem <= 0) {
+      showToast('Cette dette est déjà entièrement remboursée');
+      return;
+    }
+    const applied = Math.min(rem, amt);
+    const repayDate = normalizeDateStr(document.getElementById('repDate')?.value || todayStr());
+    d.paid = parseAmount(d.paid) + applied;
+    state.finances.transactions.unshift({
+      id: uid(),
+      type: 'depense',
+      title: `Remboursement dette : ${d.person}`,
+      amount: applied,
+      category: 'Autres',
+      date: repayDate,
+      debtId: d.id
+    });
+    selectedFinanceMonth = repayDate.slice(0, 7);
+    saveState();
+    closeModal();
+    renderView();
+    showToast(`Paiement de ${fmtMoney(applied)} déduit du solde de ${fmtMonthFr(selectedFinanceMonth)}`);
+  } else {
+    showToast('Veuillez saisir un montant valide supérieur à 0');
+  }
+}
+
+function deleteDebt(id) {
+  state.finances.debts = state.finances.debts.filter(x => x.id !== id);
+  saveState();
+  renderView();
+}
+
+function renderGoals(container, actions) {
+  actions.innerHTML = `<button type="button" onclick="openGoalModal()" class="px-3 py-2 rounded-xl bg-blue-600 text-white text-xs font-bold cursor-pointer">+ Objectif</button>`;
+
+  const groups = [
+    { key: 'court', label: 'Court terme (0 - 6 mois)' },
+    { key: 'moyen', label: 'Moyen terme (6 - 24 mois)' },
+    { key: 'long', label: 'Long terme (2 ans +)' }
+  ];
+
+  container.innerHTML = `<div class="space-y-4">` + groups.map(gr => {
+    const items = state.goals.filter(g => g.horizon === gr.key);
+    return `
+      <div class="surface-card p-4">
+        <div class="flex justify-between items-center mb-3">
+          <h3 class="font-bold text-sm">🎯 ${gr.label}</h3>
+          <span class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-blue-600/15 text-blue-600">${items.length}</span>
+        </div>
+        <div class="space-y-3">
+          ${items.map(g => {
+            const pct = getGoalPct(g);
+            return `
+              <div class="surface-alt p-3.5 rounded-2xl">
+                <div class="flex justify-between items-start gap-2 mb-2">
+                  <div>
+                    <div class="font-bold text-sm">${g.title}</div>
+                    <div class="text-[11px]" style="color:var(--text-sub);">Échéance : ${fmtDateFr(g.deadline)}</div>
+                  </div>
+                  <span class="text-xs font-extrabold px-2.5 py-0.5 rounded-full ${pct===100?'bg-emerald-500/15 text-emerald-500':'bg-amber-500/15 text-amber-500'}">${pct===100?'Atteint ✓':pct+'%'}</span>
+                </div>
+                <div class="w-full h-2 rounded-full overflow-hidden mb-3" style="background-color:var(--bg-surface);">
+                  <div class="h-full rounded-full ${pct===100?'bg-emerald-500':'bg-blue-600'}" style="width:${pct}%"></div>
+                </div>
+                <div class="space-y-1.5 mb-3">
+                  ${g.steps.map((st, idx) => `
+                    <div onclick="toggleGoalStep('${g.id}', ${idx})" class="flex items-center gap-2.5 text-xs cursor-pointer">
+                      <div class="w-5 h-5 rounded-md flex items-center justify-center font-bold shrink-0 ${st.done?'bg-emerald-500 text-white':'border'}" style="border-color:var(--border-color);background-color:${st.done?'':'var(--bg-surface)'};">${st.done?'✓':''}</div>
+                      <span class="${st.done?'line-through opacity-60':''}">${st.text}</span>
+                    </div>
+                  `).join('')}
+                </div>
+                <div class="flex justify-end gap-2">
+                  <button type="button" onclick="openAddStepModal('${g.id}')" class="px-2.5 py-1 rounded-lg surface-card text-xs font-bold cursor-pointer">+ Étape</button>
+                  <button type="button" onclick="deleteGoal('${g.id}')" class="px-2.5 py-1 rounded-lg bg-red-500/15 text-red-500 text-xs font-bold cursor-pointer">Supprimer</button>
+                </div>
+              </div>
+            `;
+          }).join('') || `<p class="text-xs text-center py-4" style="color:var(--text-muted);">Aucun objectif dans cette catégorie.</p>`}
+        </div>
+      </div>
+    `;
+  }).join('') + `</div>`;
+}
+
+function openGoalModal() {
+  openModal('Nouvel objectif personnel', `
+    <form onsubmit="saveGoal(event)" class="space-y-3">
+      <div><label class="block text-xs font-bold mb-1">Titre de l'objectif *</label><input type="text" id="gTitle" class="input-field" required /></div>
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="block text-xs font-bold mb-1">Horizon</label>
+          <select id="gHor" class="input-field"><option value="court">Court terme</option><option value="moyen">Moyen terme</option><option value="long">Long terme</option></select>
+        </div>
+        <div>
+          <label class="block text-xs font-bold mb-1">Date limite *</label>
+          <input type="date" id="gDue" class="input-field" value="${todayStr()}" required />
+        </div>
+      </div>
+      <div>
+        <label class="block text-xs font-bold mb-1">Étapes clés (une par ligne) *</label>
+        <textarea id="gSteps" rows="4" class="input-field" required placeholder="Étape 1&#10;Étape 2&#10;Étape 3"></textarea>
+      </div>
+      <button type="submit" class="w-full py-3 rounded-xl bg-blue-600 text-white font-bold text-sm cursor-pointer">Créer l'objectif</button>
+    </form>
+  `);
+}
+
+function saveGoal(e) {
+  e.preventDefault();
+  const steps = document.getElementById('gSteps').value.split('\n').map(s => s.trim()).filter(Boolean).map(text => ({ text, done: false }));
+  state.goals.push({
+    id: uid(),
+    title: document.getElementById('gTitle').value.trim(),
+    horizon: document.getElementById('gHor').value,
+    deadline: document.getElementById('gDue').value,
+    steps
+  });
+  saveState();
+  closeModal();
+  renderView();
+  showToast('Objectif créé');
+}
+
+function toggleGoalStep(gid, idx) {
+  const g = state.goals.find(x => x.id === gid);
+  if (g && g.steps[idx]) {
+    g.steps[idx].done = !g.steps[idx].done;
+    saveState();
+    renderView();
+  }
+}
+
+function openAddStepModal(gid) {
+  openModal('Ajouter une étape', `
+    <form onsubmit="saveNewStep(event, '${gid}')" class="space-y-3">
+      <input type="text" id="newStepTxt" class="input-field" required placeholder="Description de l'étape..." />
+      <button type="submit" class="w-full py-3 rounded-xl bg-blue-600 text-white font-bold text-sm cursor-pointer">Ajouter</button>
+    </form>
+  `);
+}
+
+function saveNewStep(e, gid) {
+  e.preventDefault();
+  const g = state.goals.find(x => x.id === gid);
+  if (g) {
+    g.steps.push({ text: document.getElementById('newStepTxt').value.trim(), done: false });
+    saveState();
+    closeModal();
+    renderView();
+  }
+}
+
+function deleteGoal(id) {
+  state.goals = state.goals.filter(x => x.id !== id);
+  saveState();
+  renderView();
+}
+
+function getLast7DaysList() {
+  const arr = [];
+  for (let i = 6; i >= 0; i--) {
+    const d = new Date();
+    d.setDate(d.getDate() - i);
+    arr.push({
+      ds: d.toISOString().split('T')[0],
+      dayShort: d.toLocaleDateString('fr-FR', { weekday: 'short' }).slice(0, 2).toUpperCase(),
+      dayNum: d.getDate()
+    });
+  }
+  return arr;
+}
+
+function renderHabits(container, actions) {
+  actions.innerHTML = `<button type="button" onclick="openHabitModal()" class="px-3 py-2 rounded-xl bg-blue-600 text-white text-xs font-bold cursor-pointer">+ Habitude</button>`;
+  const days = getLast7DaysList();
+
+  container.innerHTML = `
+    <div class="space-y-3">
+      ${state.habits.map(h => `
+        <div class="surface-card p-3.5">
+          <div class="flex items-center justify-between gap-2 mb-3">
+            <div class="min-w-0">
+              <div class="font-bold text-sm truncate">${h.name}</div>
+              <span class="text-[11px]" style="color:var(--text-sub);">${h.category}</span>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <span class="text-xs font-extrabold px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-600">🔥 ${getHabitStreak(h)} j</span>
+              <button type="button" onclick="deleteHabit('${h.id}')" class="p-1.5 rounded-lg bg-red-500/15 text-red-500 text-xs font-bold cursor-pointer">✕</button>
+            </div>
+          </div>
+          <div class="grid grid-cols-7 gap-1.5">
+            ${days.map(d => {
+              const done = !!(h.logs && h.logs[d.ds]);
+              return `
+                <button type="button" onclick="toggleHabit('${h.id}', '${d.ds}')" class="py-2 rounded-xl flex flex-col items-center justify-center text-xs font-bold transition active:scale-90 cursor-pointer ${done ? 'bg-emerald-500 text-white shadow-sm' : 'surface-alt'}">
+                  <span class="text-[10px] opacity-80">${d.dayShort}</span>
+                  <span>${done ? '✓' : d.dayNum}</span>
+                </button>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `).join('')}
+    </div>
+  `;
+}
+
+function toggleHabit(hid, ds) {
+  const h = state.habits.find(x => x.id === hid);
+  if (!h) return;
+  if (!h.logs) h.logs = {};
+  h.logs[ds] = !h.logs[ds];
+  saveState();
+  renderView();
+}
+
+function openHabitModal() {
+  openModal('Nouvelle habitude quotidienne', `
+    <form onsubmit="saveHabit(event)" class="space-y-3">
+      <div><label class="block text-xs font-bold mb-1">Nom de l'habitude *</label><input type="text" id="hName" class="input-field" required placeholder="Ex: Boire 2L d'eau, Méditer..." /></div>
+      <div>
+        <label class="block text-xs font-bold mb-1">Catégorie</label>
+        <select id="hCat" class="input-field"><option>Santé</option><option>Esprit</option><option>Productivité</option><option>Discipline</option><option>Équilibre</option></select>
+      </div>
+      <button type="submit" class="w-full py-3 rounded-xl bg-blue-600 text-white font-bold text-sm cursor-pointer">Ajouter</button>
+    </form>
+  `);
+}
+
+function saveHabit(e) {
+  e.preventDefault();
+  state.habits.push({ id: uid(), name: document.getElementById('hName').value.trim(), category: document.getElementById('hCat').value, logs: {} });
+  saveState();
+  closeModal();
+  renderView();
+  showToast('Habitude ajoutée');
+}
+
+function deleteHabit(id) {
+  state.habits = state.habits.filter(x => x.id !== id);
+  saveState();
+  renderView();
+}
+
+function renderHealth(container, actions) {
+  actions.innerHTML = `<button type="button" onclick="openHealthQuickModal()" class="px-3 py-2 rounded-xl bg-blue-600 text-white text-xs font-bold cursor-pointer">+ Suivi</button>`;
+
+  const avgSleep = state.health.sleepLogs.length ? (state.health.sleepLogs.reduce((s, x) => s + Number(x.hours), 0) / state.health.sleepLogs.length).toFixed(1) : 0;
+  const totalSport = state.health.workouts.reduce((s, x) => s + Number(x.duration), 0);
+
+  container.innerHTML = `
+    <div class="grid grid-cols-2 gap-3 mb-4">
+      <div class="surface-card p-4">
+        <div class="text-xs font-semibold" style="color:var(--text-sub);">Sommeil moyen</div>
+        <div class="text-xl font-extrabold mt-1">${avgSleep} h</div>
+      </div>
+      <div class="surface-card p-4">
+        <div class="text-xs font-semibold" style="color:var(--text-sub);">Sport cumulé</div>
+        <div class="text-xl font-extrabold mt-1">${totalSport} min</div>
+      </div>
+    </div>
+
+    <div class="space-y-4">
+      <div class="surface-card p-4">
+        <h3 class="font-bold text-sm mb-2.5">😴 Heures de sommeil</h3>
+        <div class="space-y-2">
+          ${state.health.sleepLogs.map(s => `
+            <div class="surface-alt p-3 rounded-xl flex justify-between items-center text-xs">
+              <span><strong>${s.hours}h</strong> (${s.quality}) • ${fmtDateFr(s.date)}</span>
+              <button type="button" onclick="delHealth('sleepLogs','${s.id}')" class="text-red-500 font-bold cursor-pointer">✕</button>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+
+      <div class="surface-card p-4">
+        <h3 class="font-bold text-sm mb-2.5">🏃 Séances d'entraînement & Sport</h3>
+        <div class="space-y-2">
+          ${state.health.workouts.map(w => `
+            <div class="surface-alt p-3 rounded-xl flex justify-between items-center text-xs">
+              <span><strong>${w.activity}</strong> — ${w.duration} min (${w.calories} kcal) • ${fmtDateFr(w.date)}</span>
+              <button type="button" onclick="delHealth('workouts','${w.id}')" class="text-red-500 font-bold cursor-pointer">✕</button>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+
+      <div class="surface-card p-4">
+        <h3 class="font-bold text-sm mb-2.5">🩺 Rendez-vous médicaux & Repos</h3>
+        <div class="space-y-2">
+          ${state.health.medical.map(m => `
+            <div class="surface-alt p-3 rounded-xl flex justify-between items-center text-xs">
+              <span><strong>RDV: ${m.title}</strong> (${m.doctor}) • ${fmtDateFr(m.date)}</span>
+              <button type="button" onclick="delHealth('medical','${m.id}')" class="text-red-500 font-bold cursor-pointer">✕</button>
+            </div>
+          `).join('')}
+          ${state.health.restNotes.map(r => `
+            <div class="surface-alt p-3 rounded-xl flex justify-between items-center text-xs">
+              <span>🧘 <strong>${r.title}</strong> • ${fmtDateFr(r.date)}</span>
+              <button type="button" onclick="delHealth('restNotes','${r.id}')" class="text-red-500 font-bold cursor-pointer">✕</button>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function openHealthQuickModal() {
+  openModal('Enregistrer une donnée santé', `
+    <form onsubmit="saveHealthForm(event)" class="space-y-3">
+      <div>
+        <label class="block text-xs font-bold mb-1">Type d'entrée</label>
+        <select id="hlType" class="input-field" onchange="toggleHealthFields()">
+          <option value="sleep">Heures de sommeil</option>
+          <option value="sport">Activité sportive / Entraînement</option>
+          <option value="med">Rendez-vous médical</option>
+          <option value="rest">Moment de repos / Bien-être</option>
+        </select>
+      </div>
+      <div id="hlDynamicFields" class="space-y-3"></div>
+      <div>
+        <label class="block text-xs font-bold mb-1">Date</label>
+        <input type="date" id="hlDate" class="input-field" value="${todayStr()}" required />
+      </div>
+      <button type="submit" class="w-full py-3 rounded-xl bg-blue-600 text-white font-bold text-sm cursor-pointer">Enregistrer</button>
+    </form>
+  `);
+  toggleHealthFields();
+}
+
+function toggleHealthFields() {
+  const type = document.getElementById('hlType').value;
+  const box = document.getElementById('hlDynamicFields');
+  if (type === 'sleep') {
+    box.innerHTML = `
+      <div class="grid grid-cols-2 gap-3">
+        <div><label class="block text-xs font-bold mb-1">Heures</label><input type="number" step="0.5" id="hlHours" class="input-field" value="7.5" required /></div>
+        <div><label class="block text-xs font-bold mb-1">Qualité</label><select id="hlQual" class="input-field"><option>Excellente</option><option selected>Bonne</option><option>Moyenne</option></select></div>
+      </div>`;
+  } else if (type === 'sport') {
+    box.innerHTML = `
+      <div><label class="block text-xs font-bold mb-1">Activité *</label><input type="text" id="hlAct" class="input-field" required placeholder="Course, Football, Musculation..." /></div>
+      <div class="grid grid-cols-2 gap-3">
+        <div><label class="block text-xs font-bold mb-1">Durée (min)</label><input type="number" id="hlDur" class="input-field" value="45" required /></div>
+        <div><label class="block text-xs font-bold mb-1">Calories</label><input type="number" id="hlCal" class="input-field" value="300" /></div>
+      </div>`;
+  } else if (type === 'med') {
+    box.innerHTML = `
+      <div><label class="block text-xs font-bold mb-1">Motif *</label><input type="text" id="hlMedTitle" class="input-field" required /></div>
+      <div><label class="block text-xs font-bold mb-1">Médecin / Clinique</label><input type="text" id="hlDoc" class="input-field" /></div>`;
+  } else {
+    box.innerHTML = `<div><label class="block text-xs font-bold mb-1">Activité de repos *</label><input type="text" id="hlRestTitle" class="input-field" required placeholder="Sieste, relaxation..." /></div>`;
+  }
+}
+
+function saveHealthForm(e) {
+  e.preventDefault();
+  const type = document.getElementById('hlType').value;
+  const date = document.getElementById('hlDate').value;
+  if (type === 'sleep') state.health.sleepLogs.unshift({ id: uid(), date, hours: Number(document.getElementById('hlHours').value), quality: document.getElementById('hlQual').value });
+  if (type === 'sport') state.health.workouts.unshift({ id: uid(), date, activity: document.getElementById('hlAct').value.trim(), duration: Number(document.getElementById('hlDur').value), calories: Number(document.getElementById('hlCal').value) });
+  if (type === 'med') state.health.medical.unshift({ id: uid(), date, title: document.getElementById('hlMedTitle').value.trim(), doctor: document.getElementById('hlDoc').value.trim() });
+  if (type === 'rest') state.health.restNotes.unshift({ id: uid(), date, title: document.getElementById('hlRestTitle').value.trim() });
+  saveState();
+  closeModal();
+  renderView();
+  showToast('Suivi santé mis à jour');
+}
+
+function delHealth(key, id) {
+  state.health[key] = state.health[key].filter(x => x.id !== id);
+  saveState();
+  renderView();
+}
+
+function renderLearning(container, actions) {
+  actions.innerHTML = `<button type="button" onclick="openLearningModal()" class="px-3 py-2 rounded-xl bg-blue-600 text-white text-xs font-bold cursor-pointer">+ Ajouter</button>`;
+
+  container.innerHTML = `
+    <div class="space-y-4">
+      <div class="surface-card p-4">
+        <h3 class="font-bold text-sm mb-3">🎓 Formations & Cours</h3>
+        <div class="space-y-3">
+          ${state.learning.courses.map(c => `
+            <div class="surface-alt p-3.5 rounded-2xl">
+              <div class="flex justify-between text-xs font-bold mb-1">
+                <span>${c.title}</span>
+                <span>${c.progress}%</span>
+              </div>
+              <div class="text-[11px] mb-2" style="color:var(--text-sub);">${c.platform} • Cible : ${fmtDateFr(c.targetDate)}</div>
+              <input type="range" min="0" max="100" value="${c.progress}" class="w-full accent-blue-600" onchange="updateCoursePct('${c.id}', this.value)" />
+            </div>
+          `).join('')}
+        </div>
+      </div>
+
+      <div class="surface-card p-4">
+        <h3 class="font-bold text-sm mb-3">📚 Livres à lire & en cours</h3>
+        <div class="space-y-2">
+          ${state.learning.books.map(b => `
+            <div class="surface-alt p-3 rounded-xl flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <div class="text-sm font-bold truncate">${b.title}</div>
+                <div class="text-xs" style="color:var(--text-sub);">${b.author}</div>
+              </div>
+              <select onchange="updateBookSt('${b.id}', this.value)" class="px-2 py-1 rounded-lg surface-card text-xs font-bold">
+                <option value="a_lire" ${b.status==='a_lire'?'selected':''}>À lire</option>
+                <option value="en_cours" ${b.status==='en_cours'?'selected':''}>En cours</option>
+                <option value="lu" ${b.status==='lu'?'selected':''}>Lu ✓</option>
+              </select>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+
+      <div class="surface-card p-4">
+        <h3 class="font-bold text-sm mb-3">📝 Notes de synthèse</h3>
+        <div class="space-y-2.5">
+          ${state.learning.notes.map(n => `
+            <div class="surface-alt p-3.5 rounded-2xl">
+              <div class="flex justify-between items-center mb-1">
+                <strong class="text-sm">${n.title}</strong>
+                <button type="button" onclick="delLearning('notes','${n.id}')" class="text-red-500 text-xs font-bold cursor-pointer">✕</button>
+              </div>
+              <p class="text-xs leading-relaxed" style="color:var(--text-sub);">${n.content}</p>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function openLearningModal() {
+  openModal('Ajouter un élément d’apprentissage', `
+    <form onsubmit="saveLearningForm(event)" class="space-y-3">
+      <div>
+        <label class="block text-xs font-bold mb-1">Type</label>
+        <select id="lrType" class="input-field" onchange="toggleLearningFields()">
+          <option value="course">Formation / Cours</option>
+          <option value="book">Livre à lire</option>
+          <option value="note">Note d'apprentissage</option>
+        </select>
+      </div>
+      <div id="lrFields" class="space-y-3"></div>
+      <button type="submit" class="w-full py-3 rounded-xl bg-blue-600 text-white font-bold text-sm cursor-pointer">Enregistrer</button>
+    </form>
+  `);
+  toggleLearningFields();
+}
+
+function toggleLearningFields() {
+  const t = document.getElementById('lrType').value;
+  const box = document.getElementById('lrFields');
+  if (t === 'course') {
+    box.innerHTML = `
+      <div><label class="block text-xs font-bold mb-1">Titre du cours *</label><input type="text" id="lrTitle" class="input-field" required /></div>
+      <div class="grid grid-cols-2 gap-3">
+        <div><label class="block text-xs font-bold mb-1">Plateforme</label><input type="text" id="lrPlat" class="input-field" placeholder="Coursera, Livre..." /></div>
+        <div><label class="block text-xs font-bold mb-1">Date cible</label><input type="date" id="lrDate" class="input-field" value="${todayStr()}" /></div>
+      </div>`;
+  } else if (t === 'book') {
+    box.innerHTML = `
+      <div><label class="block text-xs font-bold mb-1">Titre du livre *</label><input type="text" id="lrTitle" class="input-field" required /></div>
+      <div><label class="block text-xs font-bold mb-1">Auteur</label><input type="text" id="lrAuth" class="input-field" /></div>`;
+  } else {
+    box.innerHTML = `
+      <div><label class="block text-xs font-bold mb-1">Sujet *</label><input type="text" id="lrTitle" class="input-field" required /></div>
+      <div><label class="block text-xs font-bold mb-1">Contenu *</label><textarea id="lrBody" rows="4" class="input-field" required></textarea></div>`;
+  }
+}
+
+function saveLearningForm(e) {
+  e.preventDefault();
+  const t = document.getElementById('lrType').value;
+  const title = document.getElementById('lrTitle').value.trim();
+  if (t === 'course') state.learning.courses.unshift({ id: uid(), title, platform: document.getElementById('lrPlat').value.trim(), progress: 0, targetDate: document.getElementById('lrDate').value });
+  if (t === 'book') state.learning.books.unshift({ id: uid(), title, author: document.getElementById('lrAuth').value.trim(), status: 'a_lire' });
+  if (t === 'note') state.learning.notes.unshift({ id: uid(), title, date: todayStr(), content: document.getElementById('lrBody').value.trim() });
+  saveState();
+  closeModal();
+  renderView();
+  showToast('Ajouté avec succès');
+}
+
+function updateCoursePct(id, val) {
+  const c = state.learning.courses.find(x => x.id === id);
+  if (c) { c.progress = Number(val); saveState(); renderView(); }
+}
+
+function updateBookSt(id, val) {
+  const b = state.learning.books.find(x => x.id === id);
+  if (b) { b.status = val; saveState(); renderView(); }
+}
+
+function delLearning(key, id) {
+  state.learning[key] = state.learning[key].filter(x => x.id !== id);
+  saveState();
+  renderView();
+}
+
+function renderJournal(container, actions) {
+  actions.innerHTML = `<button type="button" onclick="openJournalModal()" class="px-3 py-2 rounded-xl bg-blue-600 text-white text-xs font-bold cursor-pointer">+ Écrire</button>`;
+
+  container.innerHTML = `
+    <div class="space-y-3">
+      ${state.journal.sort((a,b)=>b.date.localeCompare(a.date)).map(j => `
+        <div class="surface-card p-4">
+          <div class="flex justify-between items-center mb-2">
+            <div class="flex items-center gap-2">
+              <span class="px-2.5 py-1 rounded-full text-xs font-bold bg-violet-500/15 text-violet-600">${j.mood}</span>
+              <span class="text-xs font-semibold" style="color:var(--text-muted);">${fmtDateFr(j.date)}</span>
+            </div>
+            <button type="button" onclick="deleteJournal('${j.id}')" class="text-red-500 text-xs font-bold cursor-pointer">✕</button>
+          </div>
+          <h4 class="font-extrabold text-base mb-1.5">${j.title}</h4>
+          <p class="text-sm leading-relaxed whitespace-pre-line" style="color:var(--text-sub);">${j.content}</p>
+        </div>
+      `).join('') || '<div class="surface-card p-8 text-center text-xs" style="color:var(--text-muted);">Commencez à écrire votre journal personnel.</div>'}
+    </div>
+  `;
+}
+
+function openJournalModal() {
+  openModal('Nouvelle entrée de journal', `
+    <form onsubmit="saveJournal(event)" class="space-y-3">
+      <div class="grid grid-cols-2 gap-3">
+        <div><label class="block text-xs font-bold mb-1">Date</label><input type="date" id="jDate" class="input-field" value="${todayStr()}" required /></div>
+        <div><label class="block text-xs font-bold mb-1">Humeur</label>
+          <select id="jMood" class="input-field">
+            <option>😄 Excellent</option><option>🙂 Serein</option><option>😐 Neutre</option><option>😔 Fatigué</option><option>😤 Stressé</option>
+          </select>
+        </div>
+      </div>
+      <div><label class="block text-xs font-bold mb-1">Titre *</label><input type="text" id="jTitle" class="input-field" required placeholder="Résumé de ma journée..." /></div>
+      <div><label class="block text-xs font-bold mb-1">Pensées & Événements *</label><textarea id="jBody" rows="5" class="input-field" required placeholder="Ce que j'ai vécu, ressenti ou appris..."></textarea></div>
+      <button type="submit" class="w-full py-3 rounded-xl bg-blue-600 text-white font-bold text-sm cursor-pointer">Sauvegarder</button>
+    </form>
+  `);
+}
+
+function saveJournal(e) {
+  e.preventDefault();
+  state.journal.unshift({
+    id: uid(),
+    date: document.getElementById('jDate').value,
+    mood: document.getElementById('jMood').value,
+    title: document.getElementById('jTitle').value.trim(),
+    content: document.getElementById('jBody').value.trim()
+  });
+  saveState();
+  closeModal();
+  renderView();
+  showToast('Page enregistrée');
+}
+
+function deleteJournal(id) {
+  state.journal = state.journal.filter(x => x.id !== id);
+  saveState();
+  renderView();
+}
+
+function renderSocial(container, actions) {
+  actions.innerHTML = `<button type="button" onclick="openSocialModal()" class="px-3 py-2 rounded-xl bg-blue-600 text-white text-xs font-bold cursor-pointer">+ Ajouter</button>`;
+
+  container.innerHTML = `
+    <div class="space-y-2.5">
+      ${state.social.sort((a,b)=>a.date.localeCompare(b.date)).map(s => `
+        <div class="surface-card p-3.5 flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <div class="flex items-center gap-2 mb-1">
+              <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-600/15 text-blue-600">${s.type}</span>
+              <span class="text-xs font-semibold" style="color:var(--text-muted);">${fmtDateFr(s.date)}</span>
+            </div>
+            <div class="text-sm font-bold truncate">${s.name}</div>
+            ${s.notes ? `<div class="text-xs truncate" style="color:var(--text-sub);">${s.notes}</div>` : ''}
+          </div>
+          <button type="button" onclick="deleteSocial('${s.id}')" class="p-2 rounded-lg bg-red-500/15 text-red-500 text-xs font-bold cursor-pointer">✕</button>
+        </div>
+      `).join('')}
+    </div>
+  `;
+}
+
+function openSocialModal() {
+  openModal('Planifier un moment social / anniversaire', `
+    <form onsubmit="saveSocial(event)" class="space-y-3">
+      <div><label class="block text-xs font-bold mb-1">Personne ou Événement *</label><input type="text" id="scName" class="input-field" required /></div>
+      <div class="grid grid-cols-2 gap-3">
+        <div><label class="block text-xs font-bold mb-1">Type</label><select id="scType" class="input-field"><option>Anniversaire</option><option>Famille</option><option>Sortie</option><option>Appel / Visite</option></select></div>
+        <div><label class="block text-xs font-bold mb-1">Date *</label><input type="date" id="scDate" class="input-field" value="${todayStr()}" required /></div>
+      </div>
+      <div><label class="block text-xs font-bold mb-1">Notes</label><input type="text" id="scNotes" class="input-field" placeholder="Idée cadeau, lieu..." /></div>
+      <button type="submit" class="w-full py-3 rounded-xl bg-blue-600 text-white font-bold text-sm cursor-pointer">Enregistrer</button>
+    </form>
+  `);
+}
+
+function saveSocial(e) {
+  e.preventDefault();
+  state.social.push({
+    id: uid(),
+    name: document.getElementById('scName').value.trim(),
+    type: document.getElementById('scType').value,
+    date: document.getElementById('scDate').value,
+    notes: document.getElementById('scNotes').value.trim()
+  });
+  saveState();
+  closeModal();
+  renderView();
+  showToast('Événement social ajouté');
+}
+
+function deleteSocial(id) {
+  state.social = state.social.filter(x => x.id !== id);
+  saveState();
+  renderView();
+}
+
+function renderStats(container) {
+  const prod = getProductivityIndex();
+  const fin = getFinanceStats();
+  const days = getLast7DaysList();
+  const habitSeries = days.map(d => {
+    if (!state.habits.length) return 0;
+    const c = state.habits.filter(h => h.logs && h.logs[d.ds]).length;
+    return Math.round((c / state.habits.length) * 100);
+  });
+  const avgWeekly = Math.round(habitSeries.reduce((a, b) => a + b, 0) / habitSeries.length);
+
+  container.innerHTML = `
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-4">
+      <div class="surface-card p-4">
+        <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-blue-600/15 text-blue-600">Bilan Quotidien</span>
+        <div class="text-2xl font-extrabold mt-2">${prod}%</div>
+        <div class="text-xs" style="color:var(--text-sub);">Score de productivité du jour</div>
+      </div>
+      <div class="surface-card p-4">
+        <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-violet-600/15 text-violet-600">Bilan Hebdomadaire</span>
+        <div class="text-2xl font-extrabold mt-2">${avgWeekly}%</div>
+        <div class="text-xs" style="color:var(--text-sub);">Régularité habitudes (7j)</div>
+      </div>
+      <div class="surface-card p-4">
+        <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-600/15 text-emerald-600">Bilan Mensuel</span>
+        <div class="text-lg font-extrabold mt-2 truncate">${fmtMoney(fin.savedMonth)}</div>
+        <div class="text-xs" style="color:var(--text-sub);">Épargne générée ce mois</div>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div class="surface-card p-4">
+        <h3 class="font-bold text-sm mb-2">Respect des habitudes (7 jours %)</h3>
+        <div class="h-48"><canvas id="stHabitsCanvas"></canvas></div>
+      </div>
+      <div class="surface-card p-4">
+        <h3 class="font-bold text-sm mb-2">Progression des objectifs (%)</h3>
+        <div class="h-48"><canvas id="stGoalsCanvas"></canvas></div>
+      </div>
+    </div>
+  `;
+
+  setTimeout(() => {
+    drawBars('stHabitsCanvas', days.map(d => d.dayShort), habitSeries, '#8b5cf6');
+    drawBars('stGoalsCanvas', state.goals.map(g => g.title.slice(0, 10) + '…'), state.goals.map(g => getGoalPct(g)), '#10b981');
+  }, 30);
+}
+
+function renderSettings(container) {
+  container.innerHTML = `
+    <div class="space-y-4">
+      <div class="surface-card p-4">
+        <h3 class="font-bold text-sm mb-3">👤 Profil & Préférences</h3>
+        <form onsubmit="saveSettings(event)" class="space-y-3">
+          <div>
+            <label class="block text-xs font-bold mb-1">Votre prénom / nom</label>
+            <input type="text" id="cfgName" class="input-field" value="${state.profile.name}" required />
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-bold mb-1">Devise</label>
+              <input type="text" id="cfgCur" class="input-field" value="${state.profile.currency}" required />
+            </div>
+            <div>
+              <label class="block text-xs font-bold mb-1">Apparence</label>
+              <select id="cfgTheme" class="input-field">
+                <option value="light" ${state.profile.theme==='light'?'selected':''}>Clair ☀️</option>
+                <option value="dark" ${state.profile.theme==='dark'?'selected':''}>Sombre 🌙</option>
+              </select>
+            </div>
+          </div>
+          <button type="submit" class="w-full py-3 rounded-xl bg-blue-600 text-white font-bold text-sm cursor-pointer">Enregistrer le profil</button>
+        </form>
+      </div>
+
+      <div class="surface-card p-4 space-y-3">
+        <h3 class="font-bold text-sm">🔐 Sécurité & Connexion</h3>
+        <p class="text-xs" style="color:var(--text-sub);">
+          Statut : <strong>${authState ? 'Compte local activé' : 'Non configuré'}</strong> • Mot de passe protégé par empreinte SHA-256.
+        </p>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <button type="button" onclick="openChangeCredentialsModal()" class="w-full py-3 rounded-xl surface-alt font-bold text-sm cursor-pointer">🔑 Modifier login / mot de passe</button>
+          <button type="button" onclick="lockSession()" class="w-full py-3 rounded-xl bg-blue-600 text-white font-bold text-sm cursor-pointer">🔒 Verrouiller maintenant</button>
+        </div>
+      </div>
+
+      <div class="surface-card p-4 space-y-3">
+        <h3 class="font-bold text-sm">💾 Sauvegarde hors ligne & Restauration</h3>
+        <p class="text-xs" style="color:var(--text-sub);">Vos données restent enregistrées automatiquement sur votre appareil. Exportez un fichier JSON pour sauvegarder ou transférer vos données.</p>
+        <button type="button" onclick="exportBackupJSON()" class="w-full py-3 rounded-xl bg-emerald-600 text-white font-bold text-sm cursor-pointer">⬇ Exporter mes données (JSON)</button>
+        <label class="block w-full py-3 rounded-xl surface-alt text-center font-bold text-sm cursor-pointer">
+          ⬆ Importer une sauvegarde JSON
+          <input type="file" accept=".json" class="hidden" onchange="importBackupJSON(event)" />
+        </label>
+        <button type="button" onclick="requestReset()" class="w-full py-3 rounded-xl bg-red-500/15 text-red-500 font-bold text-sm cursor-pointer">⚠ Réinitialiser toutes les données</button>
+      </div>
+    </div>
+  `;
+}
+
+function saveSettings(e) {
+  e.preventDefault();
+  state.profile.name = document.getElementById('cfgName').value.trim() || 'Utilisateur';
+  state.profile.currency = document.getElementById('cfgCur').value.trim() || 'FCFA';
+  applyTheme(document.getElementById('cfgTheme').value);
+  saveState();
+  showToast('Paramètres enregistrés');
+}
+
+function exportBackupJSON() {
+  const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `MY_LIFE_SAUVEGARDE_${todayStr()}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+  showToast('Sauvegarde JSON téléchargée');
+}
+
+function importBackupJSON(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    try {
+      const data = JSON.parse(ev.target.result);
+      if (data && data.profile && data.finances) {
+        state = data;
+        saveState();
+        applyTheme(state.profile.theme || 'light');
+        navigate('dashboard');
+        showToast('Données restaurées avec succès');
+      } else {
+        showToast('Fichier JSON non reconnu');
+      }
+    } catch {
+      showToast('Erreur de lecture du fichier');
+    }
+  };
+  reader.readAsText(file);
+}
+
+function requestReset() {
+  customConfirm(
+    'Réinitialiser MY LIFE ?',
+    'Toutes vos tâches, finances, habitudes et notes seront remises à zéro. Pensez à exporter une sauvegarde avant.',
+    () => {
+      localStorage.removeItem(STORAGE_KEY);
+      state = createInitialState();
+      saveState();
+      navigate('dashboard');
+      showToast('Application réinitialisée');
+    }
+  );
+}
+
+function drawBars(id, labels, values, colors) {
+  const canvas = document.getElementById(id);
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  const dpr = window.devicePixelRatio || 1;
+  const rect = canvas.parentElement.getBoundingClientRect();
+  canvas.width = rect.width * dpr;
+  canvas.height = rect.height * dpr;
+  ctx.scale(dpr, dpr);
+
+  const w = rect.width, h = rect.height;
+  ctx.clearRect(0, 0, w, h);
+  if (!values.length) return;
+
+  const max = Math.max(...values, 1);
+  const padT = 22, padB = 28, padX = 12;
+  const cw = w - padX * 2, ch = h - padT - padB;
+  const slot = cw / values.length;
+  const bw = Math.min(36, slot * 0.55);
+  const txtCol = getComputedStyle(document.documentElement).getPropertyValue('--text-sub').trim();
+
+  values.forEach((v, i) => {
+    const bh = (v / max) * ch;
+    const x = padX + i * slot + (slot - bw) / 2;
+    const y = padT + ch - bh;
+    ctx.fillStyle = Array.isArray(colors) ? colors[i % colors.length] : colors;
+    ctx.beginPath();
+    ctx.roundRect(x, y, bw, Math.max(bh, 4), 6);
+    ctx.fill();
+
+    ctx.fillStyle = txtCol;
+    ctx.font = '700 10px Inter, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(labels[i] || '', x + bw / 2, h - 10);
+    ctx.fillText(v >= 1000 ? Math.round(v / 1000) + 'k' : v, x + bw / 2, y - 5);
+  });
+}
+
+function drawDonut(id, labels, values) {
+  const canvas = document.getElementById(id);
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  const dpr = window.devicePixelRatio || 1;
+  const rect = canvas.parentElement.getBoundingClientRect();
+  canvas.width = rect.width * dpr;
+  canvas.height = rect.height * dpr;
+  ctx.scale(dpr, dpr);
+
+  const w = rect.width, h = rect.height;
+  const total = values.reduce((a, b) => a + b, 0);
+  const txtCol = getComputedStyle(document.documentElement).getPropertyValue('--text-main').trim();
+  const palette = ['#2563eb', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#06b6d4'];
+
+  if (total <= 0) {
+    ctx.fillStyle = txtCol;
+    ctx.font = '12px Inter, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('Aucune dépense ce mois-ci', w / 2, h / 2);
+    return;
+  }
+
+  const cx = Math.min(w * 0.3, 95);
+  const cy = h / 2;
+  const r = Math.min(cx - 12, cy - 12, 70);
+  let angle = -Math.PI / 2;
+
+  values.forEach((v, i) => {
+    const slice = (v / total) * Math.PI * 2;
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, angle, angle + slice);
+    ctx.arc(cx, cy, r * 0.58, angle + slice, angle, true);
+    ctx.closePath();
+    ctx.fillStyle = palette[i % palette.length];
+    ctx.fill();
+    angle += slice;
+  });
+
+  const lx = cx + r + 18;
+  labels.forEach((lbl, i) => {
+    const ly = 24 + i * 22;
+    if (ly > h - 8) return;
+    ctx.fillStyle = palette[i % palette.length];
+    ctx.fillRect(lx, ly - 8, 10, 10);
+    ctx.fillStyle = txtCol;
+    ctx.font = '600 11px Inter, sans-serif';
+    ctx.textAlign = 'left';
+    ctx.fillText(`${lbl} (${Math.round((values[i] / total) * 100)}%)`, lx + 15, ly);
+  });
+}
+
+window.addEventListener('resize', () => {
+  if (isAuthenticated && (currentView === 'finance' || currentView === 'stats')) renderView();
+});
+
+window.onload = init;
+</script>
+</body>
+</html>
