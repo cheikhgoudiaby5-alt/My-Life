@@ -400,6 +400,33 @@
       <button type="submit" id="authSubmitBtn" class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-blue-600 to-indigo-600 text-white font-extrabold text-sm shadow-md active:scale-[0.99] transition cursor-pointer">
         Ouvrir MY LIFE
       </button>
+
+      <!-- Face ID / Biometric Quick Unlock Block -->
+      <div id="authBiometricBlock" class="hidden pt-2">
+        <div class="relative flex py-2 items-center">
+          <div class="flex-grow border-t" style="border-color:var(--border-color);"></div>
+          <span class="flex-shrink mx-3 text-[11px] font-bold uppercase tracking-wider" style="color:var(--text-muted);">ou</span>
+          <div class="flex-grow border-t" style="border-color:var(--border-color);"></div>
+        </div>
+        <button
+          type="button"
+          id="authFaceIdBtn"
+          onclick="authenticateWithFaceID()"
+          class="w-full py-3.5 px-4 rounded-2xl surface-alt font-extrabold text-sm flex items-center justify-center gap-2.5 shadow-sm active:scale-[0.99] transition cursor-pointer"
+        >
+          <svg class="w-5 h-5 text-blue-600 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M7 3H5a2 2 0 0 0-2 2v2"/>
+            <path d="M17 3h2a2 2 0 0 1 2 2v2"/>
+            <path d="M7 21H5a2 2 0 0 1-2-2v-2"/>
+            <path d="M17 21h2a2 2 0 0 0 2-2v-2"/>
+            <path d="M9 9v1"/>
+            <path d="M15 9v1"/>
+            <path d="M12 9v3.5h-1"/>
+            <path d="M9.5 15.5c.8.8 1.6 1.2 2.5 1.2s1.7-.4 2.5-1.2"/>
+          </svg>
+          <span>Déverrouiller avec Face ID</span>
+        </button>
+      </div>
     </form>
 
     <div id="authRecoveryFooter" class="mt-5 pt-4 border-t flex items-center justify-between gap-2 text-xs" style="border-color:var(--border-color);color:var(--text-sub);">
@@ -727,6 +754,199 @@ function saveAuthState(nextAuth) {
   localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(nextAuth));
 }
 
+function bufferToBase64Url(buffer) {
+  const bytes = new Uint8Array(buffer);
+  let binary = '';
+  for (let i = 0; i < bytes.byteLength; i++) {
+    binary += String.fromCharCode(bytes[i]);
+  }
+  return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
+}
+
+function base64UrlToBuffer(base64url) {
+  const base64 = base64url.replace(/-/g, '+').replace(/_/g, '/');
+  const padLen = (4 - (base64.length % 4)) % 4;
+  const padded = base64 + '='.repeat(padLen);
+  const binary = atob(padded);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) {
+    bytes[i] = binary.charCodeAt(i);
+  }
+  return bytes.buffer;
+}
+
+function isWebAuthnAvailable() {
+  return Boolean(
+    window.isSecureContext &&
+    window.PublicKeyCredential &&
+    navigator.credentials &&
+    typeof navigator.credentials.create === 'function' &&
+    typeof navigator.credentials.get === 'function'
+  );
+}
+
+function hasFaceIDConfigured() {
+  return Boolean(authState && authState.biometric && authState.biometric.credentialId);
+}
+
+async function enrollFaceID() {
+  if (!authState) {
+    showToast('Créez d’abord votre identifiant et mot de passe');
+    return false;
+  }
+  if (!window.isSecureContext) {
+    showToast('Face ID nécessite une connexion HTTPS sécurisée (ex: GitHub Pages)');
+    return false;
+  }
+  if (!isWebAuthnAvailable()) {
+    showToast('Biométrie WebAuthn non supportée sur ce navigateur');
+    return false;
+  }
+
+  try {
+    const challenge = new Uint8Array(32);
+    window.crypto.getRandomValues(challenge);
+    const userIdBytes = new TextEncoder().encode(authState.login || 'mylife-user');
+
+    const credential = await navigator.credentials.create({
+      publicKey: {
+        challenge,
+        rp: {
+          name: 'MY LIFE — Gestion Personnelle',
+          id: window.location.hostname
+        },
+        user: {
+          id: userIdBytes,
+          name: authState.login,
+          displayName: state.profile.name || authState.login
+        },
+        pubKeyCredParams: [
+          { type: 'public-key', alg: -7 },
+          { type: 'public-key', alg: -257 }
+        ],
+        authenticatorSelection: {
+          authenticatorAttachment: 'platform',
+          userVerification: 'required',
+          residentKey: 'preferred'
+        },
+        timeout: 60000,
+        attestation: 'none'
+      }
+    });
+
+    if (!credential || !credential.rawId) {
+      showToast('Enregistrement Face ID annulé');
+      return false;
+    }
+
+    const credentialId = bufferToBase64Url(credential.rawId);
+    saveAuthState({
+      ...authState,
+      biometric: {
+        credentialId,
+        enabledAt: todayStr(),
+        deviceLabel: navigator.platform || 'Appareil biométrique'
+      }
+    });
+
+    showToast('Face ID activé avec succès sur cet appareil');
+    if (isAuthenticated) renderView();
+    return true;
+  } catch (err) {
+    if (err && err.name === 'NotAllowedError') {
+      showToast('Activation Face ID annulée ou refusée');
+    } else if (err && err.name === 'SecurityError') {
+      showToast('Domaine non sécurisé : utilisez HTTPS (GitHub Pages)');
+    } else {
+      showToast('Impossible d’activer Face ID sur cet appareil');
+    }
+    return false;
+  }
+}
+
+async function authenticateWithFaceID() {
+  clearAuthError();
+  if (!hasFaceIDConfigured()) {
+    showAuthError('Face ID n’est pas encore activé sur cet appareil.');
+    return;
+  }
+  if (!window.isSecureContext || !isWebAuthnAvailable()) {
+    showAuthError('Face ID requiert HTTPS (ex: votre lien GitHub Pages). Connectez-vous avec votre mot de passe.');
+    return;
+  }
+
+  const btn = document.getElementById('authFaceIdBtn');
+  const prevHtml = btn ? btn.innerHTML : '';
+  if (btn) {
+    btn.disabled = true;
+    btn.innerHTML = '<span>Vérification Face ID en cours…</span>';
+  }
+
+  try {
+    const challenge = new Uint8Array(32);
+    window.crypto.getRandomValues(challenge);
+    const rawIdBuffer = base64UrlToBuffer(authState.biometric.credentialId);
+
+    const assertion = await navigator.credentials.get({
+      publicKey: {
+        challenge,
+        rpId: window.location.hostname,
+        allowCredentials: [
+          {
+            type: 'public-key',
+            id: rawIdBuffer,
+            transports: ['internal']
+          }
+        ],
+        userVerification: 'required',
+        timeout: 60000
+      }
+    });
+
+    if (assertion) {
+      showToast('Déverrouillé avec Face ID');
+      unlockApplication();
+    }
+  } catch (err) {
+    if (err && err.name === 'NotAllowedError') {
+      showAuthError('Vérification Face ID annulée. Vous pouvez réessayer ou saisir votre mot de passe.');
+    } else if (err && err.name === 'InvalidStateError') {
+      showAuthError('Clé Face ID introuvable sur cet appareil. Connectez-vous par mot de passe et réactivez Face ID.');
+    } else {
+      showAuthError('Échec de la vérification Face ID. Utilisez votre identifiant et mot de passe.');
+    }
+  } finally {
+    if (btn) {
+      btn.disabled = false;
+      btn.innerHTML = prevHtml;
+    }
+  }
+}
+
+function disableFaceID() {
+  if (!authState) return;
+  const nextAuth = { ...authState };
+  delete nextAuth.biometric;
+  saveAuthState(nextAuth);
+  showToast('Face ID désactivé sur cet appareil');
+  if (isAuthenticated) renderView();
+}
+
+function promptEnableFaceIDAfterLogin() {
+  if (!isWebAuthnAvailable() || hasFaceIDConfigured()) return;
+  openModal('Activer Face ID sur cet appareil ?', `
+    <div class="space-y-4">
+      <div class="p-3.5 rounded-2xl bg-blue-600/10 text-blue-600 text-xs leading-relaxed font-medium">
+        Activez <strong>Face ID / Touch ID</strong> pour ouvrir <strong>MY LIFE</strong> d’un simple regard lors de vos prochaines visites, tout en gardant votre mot de passe en secours.
+      </div>
+      <div class="flex gap-2.5">
+        <button type="button" onclick="closeModal()" class="flex-1 py-3 rounded-xl surface-alt font-bold text-xs cursor-pointer">Plus tard</button>
+        <button type="button" onclick="closeModal(); enrollFaceID();" class="flex-1 py-3 rounded-xl bg-blue-600 text-white font-bold text-xs cursor-pointer">Activer Face ID</button>
+      </div>
+    </div>
+  `);
+}
+
 async function hashPasswordSHA256(plainText, salt = '') {
   const payload = `${salt}::${plainText}`;
   try {
@@ -785,6 +1005,7 @@ function showAuthGate(forceResetInputs = true) {
   const banner = document.getElementById('authFirstTimeBanner');
   const submitBtn = document.getElementById('authSubmitBtn');
   const subtitle = document.getElementById('authSubtitle');
+  const bioBlock = document.getElementById('authBiometricBlock');
 
   if (forceResetInputs) {
     if (loginInp) loginInp.value = '';
@@ -805,6 +1026,7 @@ function showAuthGate(forceResetInputs = true) {
   if (!authState) {
     banner?.classList.remove('hidden');
     confirmWrap?.classList.remove('hidden');
+    bioBlock?.classList.add('hidden');
     if (confirmInp) confirmInp.required = true;
     if (submitBtn) submitBtn.textContent = 'Créer mon accès & ouvrir MY LIFE';
     if (subtitle) subtitle.textContent = 'Configuration initiale de votre espace';
@@ -814,11 +1036,18 @@ function showAuthGate(forceResetInputs = true) {
     if (confirmInp) confirmInp.required = false;
     if (submitBtn) submitBtn.textContent = 'Ouvrir MY LIFE';
     if (subtitle) subtitle.textContent = 'Connexion requise • Espace personnel';
+    if (hasFaceIDConfigured()) {
+      bioBlock?.classList.remove('hidden');
+    } else {
+      bioBlock?.classList.add('hidden');
+    }
   }
 
   gate.classList.remove('unlocking');
   gate.classList.add('open');
-  setTimeout(() => loginInp?.focus(), 60);
+  if (!hasFaceIDConfigured()) {
+    setTimeout(() => loginInp?.focus(), 60);
+  }
 }
 
 function unlockApplication() {
@@ -871,6 +1100,7 @@ async function handleAuthSubmit(e) {
     });
     showToast('Identifiants enregistrés en local');
     unlockApplication();
+    setTimeout(() => promptEnableFaceIDAfterLogin(), 400);
     return;
   }
 
@@ -883,7 +1113,11 @@ async function handleAuthSubmit(e) {
     return;
   }
 
+  const shouldOfferFaceID = !hasFaceIDConfigured() && isWebAuthnAvailable();
   unlockApplication();
+  if (shouldOfferFaceID) {
+    setTimeout(() => promptEnableFaceIDAfterLogin(), 400);
+  }
 }
 
 function lockSession() {
@@ -991,6 +1225,7 @@ async function saveNewCredentials(e, requireCurrent) {
   const salt = uid();
   const passwordHash = await hashPasswordSHA256(nextPwd, salt);
   saveAuthState({
+    ...(authState || {}),
     login: nextLogin,
     salt,
     passwordHash,
@@ -1935,9 +2170,12 @@ function renderFinance(container, actions) {
                   <div class="mt-2.5 pt-2 border-t space-y-1" style="border-color:var(--border-color);">
                     <div class="text-[11px] font-bold" style="color:var(--text-sub);">Historique des paiements (${linkedPayments.length})</div>
                     ${linkedPayments.map(lp => `
-                      <div class="flex justify-between text-[11px]">
+                      <div class="flex justify-between items-center text-[11px]">
                         <span>${fmtDateFr(lp.date)}</span>
-                        <span class="font-bold text-red-500">- ${fmtMoney(lp.amount)}</span>
+                        <div class="flex items-center gap-2">
+                          <span class="font-bold text-red-500">- ${fmtMoney(lp.amount)}</span>
+                          <button type="button" onclick="deleteTransaction('${lp.id}')" class="text-red-500 font-bold cursor-pointer" title="Supprimer ce paiement">✕</button>
+                        </div>
                       </div>
                     `).join('')}
                   </div>
@@ -2061,7 +2299,17 @@ function saveTransaction(e, editId = '') {
 }
 
 function deleteTransaction(id) {
+  const txToRemove = state.finances.transactions.find(x => x.id === id);
   state.finances.transactions = state.finances.transactions.filter(x => x.id !== id);
+  if (txToRemove && txToRemove.debtId) {
+    const d = state.finances.debts.find(x => x.id === txToRemove.debtId);
+    if (d) {
+      const remainingLinked = state.finances.transactions
+        .filter(x => x.type === 'depense' && x.debtId === d.id)
+        .reduce((s, x) => s + parseAmount(x.amount), 0);
+      d.paid = remainingLinked;
+    }
+  }
   saveState();
   renderView();
   showToast('Transaction supprimée');
@@ -2220,7 +2468,7 @@ function applyRepayment(e, debtId) {
     state.finances.transactions.unshift({
       id: uid(),
       type: 'depense',
-      title: `Remboursement dette : ${d.person}`,
+      title: `Paiement dette : ${d.person}`,
       amount: applied,
       category: 'Autres',
       date: repayDate,
@@ -2911,6 +3159,34 @@ function renderSettings(container) {
         <p class="text-xs" style="color:var(--text-sub);">
           Statut : <strong>${authState ? 'Compte local activé' : 'Non configuré'}</strong> • Mot de passe protégé par empreinte SHA-256.
         </p>
+
+        <div class="surface-alt p-3.5 rounded-2xl space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <div class="text-xs font-extrabold">Déverrouillage Face ID / Biométrie</div>
+              <div class="text-[11px]" style="color:var(--text-sub);">
+                ${hasFaceIDConfigured()
+                  ? `Activé depuis le ${fmtDateFr(authState.biometric.enabledAt)}`
+                  : isWebAuthnAvailable()
+                    ? 'Disponible sur cet appareil (HTTPS détecté)'
+                    : 'Disponible uniquement via HTTPS (ex: GitHub Pages)'}
+              </div>
+            </div>
+            <span class="text-[10px] font-extrabold px-2.5 py-1 rounded-full ${hasFaceIDConfigured() ? 'bg-emerald-500/15 text-emerald-600' : 'bg-slate-500/15 text-slate-500'}">
+              ${hasFaceIDConfigured() ? 'ACTIF' : 'INACTIF'}
+            </span>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            ${hasFaceIDConfigured() ? `
+              <button type="button" onclick="enrollFaceID()" class="w-full py-2.5 rounded-xl surface-card font-bold text-xs cursor-pointer">🔄 Ré-enregistrer Face ID</button>
+              <button type="button" onclick="disableFaceID()" class="w-full py-2.5 rounded-xl bg-red-500/15 text-red-500 font-bold text-xs cursor-pointer">Désactiver Face ID</button>
+            ` : `
+              <button type="button" onclick="enrollFaceID()" class="sm:col-span-2 w-full py-2.5 rounded-xl bg-emerald-600 text-white font-bold text-xs cursor-pointer">Activer Face ID / Touch ID sur cet appareil</button>
+            `}
+          </div>
+        </div>
+
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
           <button type="button" onclick="openChangeCredentialsModal()" class="w-full py-3 rounded-xl surface-alt font-bold text-sm cursor-pointer">🔑 Modifier login / mot de passe</button>
           <button type="button" onclick="lockSession()" class="w-full py-3 rounded-xl bg-blue-600 text-white font-bold text-sm cursor-pointer">🔒 Verrouiller maintenant</button>
