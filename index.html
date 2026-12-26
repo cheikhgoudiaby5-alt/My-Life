@@ -78,12 +78,11 @@
       margin: 0 auto;
     }
 
-    /* Barre supérieure */
+    /* Top bar */
     .topbar {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      flex-wrap: wrap;
       gap: 12px;
       margin-bottom: 18px;
     }
@@ -146,24 +145,12 @@
       transform: scale(0.98);
     }
 
-    .btn-primary {
-      background: linear-gradient(135deg, #2563eb 0%, #4f46e5 100%);
-      border-color: transparent;
-      color: #fff;
-      box-shadow: 0 10px 22px rgba(37, 99, 235, 0.28);
-    }
-
-    .btn-primary:hover {
-      opacity: 0.96;
-      background: linear-gradient(135deg, #1d4ed8 0%, #4338ca 100%);
-    }
-
     .btn-soft {
       background-color: var(--bg-surface-alt);
       border-color: var(--border-color);
     }
 
-    /* Bannière ambre/indigo */
+    /* Hero Editorial Banner */
     .hero-banner {
       position: relative;
       overflow: hidden;
@@ -267,7 +254,7 @@
       transition: width 0.4s ease;
     }
 
-    /* Grille principale */
+    /* Cards & Layout */
     .grid-2 {
       display: grid;
       grid-template-columns: 1fr;
@@ -306,7 +293,7 @@
       color: var(--text-sub);
     }
 
-    /* Carte du fondateur */
+    /* Author Portrait Block */
     .author-box {
       display: flex;
       flex-direction: column;
@@ -365,7 +352,7 @@
       font-style: italic;
     }
 
-    /* Compte à rebours */
+    /* Countdown */
     .countdown-grid {
       display: grid;
       grid-template-columns: repeat(4, 1fr);
@@ -395,53 +382,17 @@
       margin-top: 4px;
     }
 
-    .actions-row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 10px;
-      margin-top: 12px;
-    }
-
-    .status-msg {
-      margin-top: 12px;
-      padding: 11px 14px;
-      border-radius: var(--radius-md);
-      font-size: 13px;
-      font-weight: 700;
-      display: none;
-    }
-
-    .status-msg.show {
-      display: block;
-    }
-
-    .status-msg.ok {
-      background-color: var(--emerald-soft);
-      color: var(--emerald);
-      border: 1px solid rgba(5, 150, 105, 0.25);
-    }
-
-    .status-msg.err {
-      background-color: rgba(220, 38, 38, 0.12);
-      color: var(--danger);
-      border: 1px solid rgba(220, 38, 38, 0.25);
-    }
-
     .footer {
       text-align: center;
       font-size: 12px;
       color: var(--text-muted);
       margin-top: 20px;
     }
-
-    input[type="file"] {
-      display: none;
-    }
   </style>
 </head>
 <body>
   <div class="container">
-    <!-- Barre supérieure -->
+    <!-- Top Header -->
     <header class="topbar">
       <div class="brand">
         <div class="brand-mark" aria-hidden="true">M</div>
@@ -452,11 +403,10 @@
       </div>
       <div style="display:flex;gap:8px;align-items:center;">
         <button type="button" id="themeToggle" class="btn btn-soft" aria-label="Basculer le thème clair ou sombre">🌓 Thème</button>
-        <a href="./index.html" class="btn btn-primary">↩ Retour à l’app</a>
       </div>
     </header>
 
-    <!-- Bannière ambre/indigo -->
+    <!-- Prominent Editorial Maintenance Banner -->
     <section class="hero-banner" aria-labelledby="maintenanceHeading">
       <div class="hero-top">
         <span class="badge-dates">📅 25 – 27 décembre</span>
@@ -474,7 +424,7 @@
       </div>
     </section>
 
-    <!-- Carte du fondateur + Compte à rebours -->
+    <!-- Author Portrait + Countdown -->
     <div class="grid-2">
       <section class="card" aria-label="Portrait de l'auteur">
         <div class="author-box">
@@ -489,12 +439,6 @@
             <p class="author-name">Cheikh Sadibou GOUDIABY</p>
             <p class="author-role">Fondateur &amp; Développeur • MY LIFE</p>
             <p class="author-quote">« Merci pour votre confiance. Nous revenons plus performants dès la fin de la mise à jour. »</p>
-            <div class="actions-row" style="margin-top:14px;">
-              <label for="photoInput" class="btn btn-soft" style="padding:8px 13px;font-size:12px;">📷 Charger / remplacer la photo</label>
-              <button type="button" id="downloadEmbeddedBtn" class="btn btn-primary" style="padding:8px 13px;font-size:12px;">⬇ Télécharger HTML avec photo</button>
-              <input type="file" id="photoInput" accept="image/*" />
-            </div>
-            <div id="statusBox" class="status-msg" role="status" aria-live="polite"></div>
           </div>
         </div>
       </section>
@@ -531,34 +475,16 @@
   <script>
     (function () {
       const THEME_KEY = "MY_LIFE_MAINTENANCE_THEME";
-      const PHOTO_KEY = "MY_LIFE_AUTHOR_PHOTO_V1";
-      const DEFAULT_FOUNDER_PHOTO = "./founder.JPEG";
-
-      const authorPhotoEl = document.getElementById("authorPhoto");
-      const photoInputEl = document.getElementById("photoInput");
-      const downloadEmbeddedBtn = document.getElementById("downloadEmbeddedBtn");
-      const statusBox = document.getElementById("statusBox");
       const themeToggle = document.getElementById("themeToggle");
 
-      function showStatus(message, isError) {
-        statusBox.textContent = message;
-        statusBox.className = "status-msg show " + (isError ? "err" : "ok");
-      }
-
-      // Gestion du thème clair / sombre
+      // Theme management (respects system preference + manual override)
       function applyTheme(theme) {
         document.documentElement.setAttribute("data-theme", theme);
-        try {
-          localStorage.setItem(THEME_KEY, theme);
-        } catch (_) {}
+        try { localStorage.setItem(THEME_KEY, theme); } catch (_) {}
       }
 
       const savedTheme = (() => {
-        try {
-          return localStorage.getItem(THEME_KEY);
-        } catch (_) {
-          return null;
-        }
+        try { return localStorage.getItem(THEME_KEY); } catch (_) { return null; }
       })();
       const prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
       applyTheme(savedTheme || (prefersDark ? "dark" : "light"));
@@ -568,77 +494,11 @@
         applyTheme(current === "dark" ? "light" : "dark");
       });
 
-      // Chargement du portrait avec repli sur DEFAULT_FOUNDER_PHOTO
-      function loadPortrait() {
-        let customPhoto = null;
-        try {
-          customPhoto = localStorage.getItem(PHOTO_KEY);
-        } catch (_) {}
-        authorPhotoEl.src =
-          customPhoto && customPhoto.startsWith("data:image/")
-            ? customPhoto
-            : DEFAULT_FOUNDER_PHOTO;
-      }
-
-      authorPhotoEl.addEventListener("error", () => {
-        try {
-          localStorage.removeItem(PHOTO_KEY);
-        } catch (_) {}
-        if (authorPhotoEl.getAttribute("src") !== DEFAULT_FOUNDER_PHOTO) {
-          authorPhotoEl.src = DEFAULT_FOUNDER_PHOTO;
-        }
-      });
-
-      // Remplacement local via FileReader + localStorage
-      photoInputEl.addEventListener("change", (event) => {
-        const file = event.target.files && event.target.files[0];
-        if (!file) return;
-        if (!file.type.startsWith("image/")) {
-          showStatus("Veuillez sélectionner un fichier image valide (JPG, PNG, WebP).", true);
-          return;
-        }
-        const reader = new FileReader();
-        reader.onload = () => {
-          const dataUrl = String(reader.result || "");
-          if (!dataUrl.startsWith("data:image/")) {
-            showStatus("Impossible de lire l’image sélectionnée.", true);
-            return;
-          }
-          try {
-            localStorage.setItem(PHOTO_KEY, dataUrl);
-          } catch (_) {}
-          authorPhotoEl.src = dataUrl;
-          showStatus("Photo chargée ! Cliquez sur « Télécharger HTML avec photo » pour l’intégrer.", false);
-        };
-        reader.readAsDataURL(file);
-      });
-
-      // Téléchargement d'une copie HTML autonome avec photo intégrée
-      downloadEmbeddedBtn.addEventListener("click", () => {
-        const currentSrc = authorPhotoEl.src || DEFAULT_FOUNDER_PHOTO;
-        const clone = document.documentElement.cloneNode(true);
-        const clonedImg = clone.querySelector("#authorPhoto");
-        if (clonedImg) {
-          clonedImg.setAttribute("src", currentSrc);
-        }
-        const htmlContent = "<!DOCTYPE html>\n" + clone.outerHTML;
-        const blob = new Blob([htmlContent], { type: "text/html;charset=utf-8" });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement("a");
-        a.href = url;
-        a.download = "maintenance_avec_photo.html";
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        URL.revokeObjectURL(url);
-        showStatus("Fichier maintenance_avec_photo.html téléchargé avec votre portrait intégré.", false);
-      });
-
-      // Fenêtre de maintenance : 25 décembre 00:00 -> 27 décembre 23:59:59
+      // Countdown for Dec 25 - Dec 27 (uses current year, or next year if Dec 28+)
       function getMaintenanceWindow(now) {
         let year = now.getFullYear();
-        let start = new Date(year, 11, 25, 0, 0, 0, 0);
-        let end = new Date(year, 11, 27, 23, 59, 59, 999);
+        let start = new Date(year, 11, 25, 0, 0, 0, 0); // Dec 25
+        let end = new Date(year, 11, 27, 23, 59, 59, 999); // Dec 27 end of day
         if (now > end) {
           year += 1;
           start = new Date(year, 11, 25, 0, 0, 0, 0);
@@ -692,7 +552,6 @@
         bar.style.width = pct + "%";
       }
 
-      loadPortrait();
       updateCountdown();
       setInterval(updateCountdown, 1000);
     })();
